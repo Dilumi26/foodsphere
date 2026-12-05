@@ -1,0 +1,253 @@
+# FoodSphere — Project Progress & Roadmap
+
+> A living document: what has been built, why, and what comes next.
+> Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
+
+**Last updated:** 2026-11-29
+
+---
+
+## Contents
+
+1. [Project overview](#1-project-overview)
+2. [Status at a glance](#2-status-at-a-glance) — includes [Team & ownership](#team--ownership)
+3. [Lessons carried over from ShopSphere](#3-lessons-carried-over-from-shopsphere)
+4. [Roadmap (Phases 0–8)](#4-roadmap-phases-08)
+5. [Concepts learned](#5-concepts-learned)
+6. [Command cheat sheet](#6-command-cheat-sheet)
+7. [Update log](#update-log)
+
+---
+
+## 1. Project overview
+
+**FoodSphere** is an AI-assisted food delivery platform for Sri Lanka: customers order from nearby restaurants, restaurants manage menus and orders, and drivers deliver while customers track them live. Requirements are in the [SRS](SRS.md), structure in [architecture.md](architecture.md), decisions in the [ADRs](adr/README.md).
+
+| Service | Port | Store |
+|---|---:|---|
+| discovery-service (Eureka) | 8761 | — |
+| api-gateway | 8080 | — |
+| user-service | 8081 | PostgreSQL `users_db` |
+| restaurant-service | 8082 | MongoDB |
+| cart-service | 8083 | Redis |
+| order-service | 8084 | PostgreSQL `orders_db` |
+| payment-service | 8085 | PostgreSQL `payments_db` |
+| search-service | 8086 | Elasticsearch |
+| notification-service | 8087 | PostgreSQL `notifications_db` |
+| delivery-service | 8088 | PostgreSQL `deliveries_db` + Redis GEO |
+| review-service | 8089 | PostgreSQL `reviews_db` |
+| ai-service (FastAPI) | 8090 | PostgreSQL `ai_db` + pgvector |
+| frontend (Next.js) | 3000 | — |
+
+---
+
+## 2. Status at a glance
+
+| Phase | Scope | Status |
+|---|---|---|
+| **0** | Documents, repository, workflow | 🟡 In progress |
+| **1** | Foundation: Maven, Eureka, gateway, service skeletons, Docker Compose, database per service, CI | ⬜ |
+| **2** | Accounts: four roles, JWT, refresh tokens, approvals | ⬜ |
+| **3** | Restaurants, menus, location search, cart | ⬜ |
+| **4** | Orders + payments: Saga, PayHere, cash on delivery, refunds | ⬜ |
+| **5** | ⭐ Delivery: driver location, nearest-driver dispatch, live tracking | ⬜ |
+| **6** | Frontend: customer app, restaurant dashboard, driver app, admin | ⬜ |
+| **7** | Reviews, notifications, AI (chatbot, semantic search) | ⬜ |
+| **8** | Production: observability, resilience, Kubernetes, cloud, load tests | ⬜ |
+
+### Team & ownership
+
+| Name | GitHub | Role |
+|---|---|---|
+| Dilumi | Dilumi26 | Co-developer, repository owner |
+| Ridmal | RidmalChamod | Co-developer |
+
+Every task is tagged **👤 Ridmal**, **👤 Dilumi** or **👥 Both** (pair-programmed).
+
+**How we split the work, so both of us understand the whole system:**
+1. **By service, not by layer:** each person owns services end to end (entity → API → tests → Docker → docs), and both of us do backend *and* frontend.
+2. **The other person reviews every pull request:** reviewing is how we learn the parts we didn't build.
+3. **Swap areas:** whoever led an area in ShopSphere or an earlier phase does something different next.
+4. **Pair-program the hard shared parts:** gateway JWT, event formats, the order Saga, dispatch.
+5. **The builder writes the docs** for their feature and explains it at the weekly sync.
+
+| Phase | Ridmal | Dilumi | Both |
+|---|---|---|---|
+| 0 Documents | Add starter documents | Create repo, branch protection, project board | Review SRS, answer open questions → v0.2 |
+| 1 Foundation | Maven parent + wrapper, Docker Compose + infrastructure, CI | Discovery + gateway, service skeletons, Postgres init (database per service) | First full run |
+| 2 Accounts | Register/login, BCrypt, JWT, refresh tokens | Roles, restaurant/driver applications + approval, addresses, Flyway, error handler, tests | Gateway JWT validation |
+| 3 Shopping | cart-service (Redis), image storage | restaurant-service (MongoDB), search-service (geo + text) | `restaurant-events` format |
+| 4 Orders | payment-service (PayHere, cash on delivery, refunds) | order-service state machine and rules | Saga, outbox, timeouts |
+| 5 Delivery ⭐ | Driver location, Redis GEO, nearest-driver dispatch, offers | WebSocket live tracking, delivery fee, ETA | Dispatch ↔ Saga integration, load test |
+| 6 Frontend | Restaurant dashboard, driver app | Customer app (browse, cart, checkout, tracking) | Auth pages, admin panel |
+| 7 Extras | review-service, notification-service | ai-service (RAG chatbot, semantic search) | Event catalogue |
+| 8 Production | Kubernetes, Helm, deployment | Prometheus, Grafana, Zipkin, logs | Resilience, k6 load tests, runbook |
+
+---
+
+## 3. Lessons carried over from ShopSphere
+
+Problems we already solved once; the fixes are built into the plan.
+
+| Lesson | What we do in FoodSphere |
+|---|---|
+| Docker builds copying only one module `pom.xml` fail ("child module does not exist") | Each Dockerfile copies the root `pom.xml` **and every module's `pom.xml`** |
+| A Spring Boot jar without the `repackage` goal is not runnable | Bind `repackage` in the parent's `pluginManagement` |
+| Child poms need `<relativePath>../../pom.xml</relativePath>` | Set it in every module from the start |
+| Tests that need a real database fail in CI | A `test` profile (H2 or Testcontainers); Eureka disabled in tests |
+| `mvnw` loses its executable bit when committed from Windows → CI exit code 126 | CI runs `chmod +x mvnw` before building |
+| Windows line endings break shell scripts in containers | `.gitattributes` forces LF (`* text=auto eol=lf`) — already in this repo |
+| Eleven parallel Maven builds downloading the same libraries → "Remote host terminated the handshake" | BuildKit cache mount `--mount=type=cache,id=maven-repo,target=/root/.m2,sharing=locked` |
+| Image pulls fail with "short read … unexpected EOF" on a slow connection | `docker compose pull --ignore-buildable` in a retry loop, then `up -d` |
+| Postgres init scripts run **only on an empty volume** | Init script in place before the first start; volume reset documented in CONTRIBUTING |
+| C: drive full → Docker's disk turned read-only ("input/output error") | Docker Desktop disk image on a drive with free space (Settings → Resources → Advanced) |
+| `mvnw.cmd` "fail to move MAVEN_HOME" on Windows (antivirus) | Rerun, or copy Maven into `~/.m2/wrapper/dists/...` (see CONTRIBUTING) |
+| Kafka with ZooKeeper had to be migrated later | Kafka in **KRaft mode** from day one |
+| Spring Boot 3.3 went out of support during the project | Start on the current major version (Spring Boot 4, Java 25) |
+
+---
+
+## 4. Roadmap (Phases 0–8)
+
+Each task lists *done when* (acceptance criteria). Requirement IDs refer to the [SRS](SRS.md).
+
+### Phase 0 — Documents and workflow 🟡
+
+- [ ] **0.1 Create the repository** — 👤 Dilumi
+  - Create an **empty** public repo `foodsphere` (no README, licence or .gitignore, so the first push does not conflict); invite RidmalChamod as collaborator.
+  - *Done when:* both of us can push.
+- [ ] **0.2 Add the starter documents** — 👤 Ridmal
+  - Commit this documentation set as the first commit: `Add project documentation (Phase 0)`.
+- [ ] **0.3 Protect `main`** — 👤 Dilumi (repository owner)
+  - Settings → Branches → rule for `main`: require a pull request with 1 approval; require status checks (once CI exists in 1.7).
+- [ ] **0.4 Project board** — 👤 Dilumi
+  - GitHub Projects board (To do / In progress / Review / Done); one issue per task, assigned to its owner.
+- [ ] **0.5 Review the SRS and answer open questions Q1–Q11** — 👥 Both
+  - *Done when:* SRS v0.2 merged.
+- **Documents (Phase 0):**
+  - [x] SRS v0.1 — [SRS.md](SRS.md)
+  - [x] Architecture (C4 context + containers, Saga, dispatch, tracking) — [architecture.md](architecture.md)
+  - [x] ADRs 0001–0011 — [adr/](adr/README.md)
+  - [x] Roadmap with ownership — this file
+  - [x] CONTRIBUTING, ONBOARDING, PR and issue templates, LICENSE (MIT)
+  - [ ] SRS v0.2 (open questions answered)
+
+### Phase 1 — Foundation ⬜
+
+Rebuild the foundation ourselves, using ShopSphere as a reference, so we both understand every file.
+
+- [ ] **1.1 Install tools** — 👥 Both: JDK 25 (Temurin), Docker Desktop (memory and disk location set), IDE, Node 22 LTS, Python 3.12+. *Done when:* everyone's `java -version` shows 25.
+- [ ] **1.2 Maven parent + wrapper** — 👤 Ridmal: root `pom.xml` (Java 25, Spring Boot 4 and Spring Cloud BOMs, compiler `-parameters`, `repackage`), Maven wrapper. *Done when:* `./mvnw verify` succeeds.
+- [ ] **1.3 Discovery + gateway** — 👤 Dilumi: Eureka server; gateway with explicit `lb://` routes for every service. *Done when:* the Eureka dashboard runs and the gateway starts.
+- [ ] **1.4 Service skeletons** — 👤 Dilumi: user, restaurant, cart, order, payment, search, notification, delivery, review (Spring Boot app class, `application.yml` with `${ENV:default}`, Actuator health, Eureka client, test profile); ai-service FastAPI skeleton with `/health`.
+- [ ] **1.5 Docker Compose + infrastructure** — 👤 Ridmal: multi-stage Dockerfiles with locked cache mounts; Compose with anchors, healthchecks, `depends_on: service_healthy`; PostgreSQL (pgvector), MongoDB, Redis, Elasticsearch, Kafka (KRaft), Zipkin, Mailpit; `.env.example`.
+- [ ] **1.6 Database per service** — 👤 Dilumi: Postgres init script creating `users_db`, `orders_db`, `payments_db`, `deliveries_db`, `reviews_db`, `notifications_db`, `ai_db` (+ pgvector), each with its own login and `CONNECT` revoked from others. *Done when:* each login reaches only its own database (test the refusal too).
+- [ ] **1.7 CI** — 👤 Ridmal: GitHub Actions — JDK 25, `chmod +x mvnw`, `./mvnw -B -ntp verify`, `docker compose config --quiet`; badge in README; required checks added to branch protection.
+- [ ] **1.8 First full run** — 👥 Both: `docker compose up -d`; all containers healthy; services in Eureka; a request through the gateway reaches a service.
+- *Done when:* the full stack runs on **both** laptops and CI is green.
+- **Documents (Phase 1):** README run instructions; command cheat sheet; lessons learned added here.
+
+### Phase 2 — Accounts ⬜
+
+- [ ] `User`, `Role`, `Address`, `DriverProfile` entities; **Flyway** migrations — 👤 Dilumi
+- [ ] Register customer, BCrypt, duplicate checks (FR-USR-01, 04, 05) — 👤 Ridmal
+- [ ] Login → access + refresh tokens; refresh; sign-out (FR-USR-06, 07) — 👤 Ridmal
+- [ ] Restaurant-owner and driver applications; admin approval (FR-USR-02, 03, FR-ADM-01) — 👤 Dilumi
+- [ ] Role-based access (FR-USR-08); profile and addresses (FR-USR-09, 10) — 👤 Dilumi
+- [ ] Global error handler with the API-03 error format — 👤 Dilumi
+- [ ] JWT validation at the gateway; rate-limited sign-in (NFR-SEC-04) — 👥 Both
+- [ ] Unit, MockMvc and Testcontainers tests; OpenAPI docs — each owner for their code
+- [ ] *(Could)* Google sign-in (FR-USR-12) — 👤 Ridmal
+- **Documents (Phase 2):** data model (users, roles, driver profiles) — `docs/data-model.md` 👤 Dilumi · test strategy — `docs/testing.md` 👤 Dilumi · security notes — `docs/security.md` 👤 Ridmal · ADR: JWT and refresh tokens 👤 Ridmal
+- *Done when:* each role can register, sign in and call a protected endpoint through the gateway; approvals work; CI green.
+
+### Phase 3 — Restaurants, menus, search, cart ⬜
+
+- [ ] restaurant-service: restaurants, hours, delivery radius, menu categories, items, availability, options (FR-RST-01…09) — 👤 Dilumi
+- [ ] Image upload (FR-RST-01, 05) + ADR on image storage — 👤 Ridmal
+- [ ] `restaurant-events` (FR-RST-10) — 👥 Both
+- [ ] search-service: index from events; restaurants delivering to a location; filters; keyword search (FR-SRC-01…04) — 👤 Dilumi
+- [ ] cart-service: single-restaurant cart, options, guest merge, expiry (FR-CRT-01…04) — 👤 Ridmal
+- **Documents (Phase 3):** data model (restaurants, menus, cart keys) · event catalogue started — `docs/events.md`
+- *Done when:* an approved restaurant publishes a menu; a customer finds it by location and builds a cart.
+
+### Phase 4 — Orders and payments ⬜
+
+- [ ] order-service: placement and validation (BR-02), price snapshot (BR-07), state machine (SRS §8.3), restaurant accept/reject with timeout (BR-03), cancellation (BR-04), history (FR-ORD-01…09) — 👤 Dilumi
+- [ ] payment-service: PayHere sandbox, notification verification, idempotency, cash on delivery, refunds, earnings (FR-PAY-01…06) — 👤 Ridmal
+- [ ] Saga orchestration, transactional outbox, idempotent consumers, persisted timeouts — 👥 Both
+- **Documents (Phase 4):** Saga design — `docs/saga.md` · event catalogue (order, payment) · threat model for payment notifications · ADRs: Saga style, outbox
+- *Done when:* paid and cash orders reach ACCEPTED; rejection and timeout refund correctly; a duplicated payment notification changes nothing.
+
+### Phase 5 — Delivery and live tracking ⭐ ⬜
+
+- [ ] Driver online/offline and location updates into Redis GEO (FR-DLV-01, 02) — 👤 Ridmal
+- [ ] Nearest-driver dispatch with offers, 30 s timeout, widening radius, failure path (FR-DLV-03, 04, 10; BR-06) — 👤 Ridmal
+- [ ] Delivery status updates (FR-DLV-05) and delivery code (FR-DLV-09, Could) — 👥 Both
+- [ ] WebSocket/STOMP live tracking with per-order authorisation (FR-DLV-06, BR-11) — 👤 Dilumi
+- [ ] Delivery fee and ETA (FR-DLV-07, 08) — 👤 Dilumi
+- [ ] Integrate dispatch with the order Saga; k6 test of dispatch and tracking (NFR-PERF-03/04) — 👥 Both
+- **Documents (Phase 5):** dispatch design (algorithm, timeouts, failure cases) — `docs/dispatch.md` · ADR: map and distance provider
+- *Done when:* an accepted order gets the nearest driver, the customer watches the driver move, and delivery completes the order.
+
+### Phase 6 — Frontend ⬜
+
+- [ ] Next.js setup (TypeScript, Tailwind, component library), production Dockerfile — 👥 Both
+- [ ] Customer app: location, restaurant list and map, menu, cart, checkout, live tracking, history — 👤 Dilumi
+- [ ] Restaurant dashboard: incoming orders with sound alert, menu editor, hours, earnings — 👤 Ridmal
+- [ ] Driver app (mobile-first): online toggle, offer countdown, status buttons, earnings — 👤 Ridmal
+- [ ] Auth pages and admin panel (approvals, fees, disputes, metrics) — 👥 Both
+- **Documents (Phase 6):** wireframes and page flows · user guide · CHANGELOG v0.1 (MVP) · README screenshots
+- *Done when:* the full order → dispatch → tracking → delivery flow works in the browser for all four roles.
+
+### Phase 7 — Reviews, notifications, AI ⬜
+
+- [ ] review-service (FR-REV-01…05) — 👤 Ridmal
+- [ ] notification-service: email templates, web push (FR-NOT-01…05) — 👤 Ridmal
+- [ ] ai-service: RAG help chatbot (FR-AI-01), menu embeddings + semantic search (FR-AI-02, FR-SRC-06) — 👤 Dilumi
+- [ ] *(Could)* recommendations (FR-AI-03) — 👤 Dilumi
+- **Documents (Phase 7):** AI design note (provider, prompts, cost limits, preventing invented answers) · ADR: LLM provider · event catalogue completed · CHANGELOG v1.0
+
+### Phase 8 — Production ⬜
+
+- [ ] Metrics (Micrometer → Prometheus → Grafana), tracing (Zipkin), central logs — 👤 Dilumi
+- [ ] Resilience: timeouts, retries, circuit breakers, graceful degradation (NFR-AVL-01) — 👥 Both
+- [ ] Kubernetes + Helm; CI builds and pushes images; cloud deployment; HTTPS; live demo link — 👤 Ridmal
+- [ ] k6 load tests against NFR-SCA-01; results in README — 👥 Both
+- **Documents (Phase 8):** deployment guide · runbook (Kafka, database, payment, dispatch failures) · monitoring guide · privacy policy and terms · SECURITY.md
+
+**Kept up to date in every phase:** README, this file (with each task), SRS (when requirements change), new ADRs (whenever a significant decision is made).
+
+---
+
+## 5. Concepts learned
+
+Add a row whenever one of us learns something worth remembering (concepts already learned in ShopSphere are listed in its PROGRESS.md).
+
+| Concept | One-line meaning | Where in FoodSphere |
+|---|---|---|
+| Redis GEO | Store points and find the nearest ones quickly | delivery-service dispatch |
+| WebSocket / STOMP | A connection that stays open so the server can push updates | Live tracking |
+| KRaft | Kafka's built-in metadata mode; no ZooKeeper | docker-compose.yml |
+
+---
+
+## 6. Command cheat sheet
+
+| Command | Purpose |
+|---|---|
+| `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`) | Build and test all Java services |
+| `./mvnw -pl services/user-service spring-boot:run` | Run one service from the terminal |
+| `docker compose up -d` | Start everything in the background |
+| `docker compose ps` | Status and health |
+| `docker compose logs -f delivery-service` | Follow one service's logs |
+| `docker compose down` | Stop (keeps data) |
+| `docker compose down -v` | Stop and **delete data** |
+
+---
+
+## Update log
+
+| Date | Change |
+|---|---|
+| 2026-11-29 | Project started. Phase 0 documents: SRS v0.1, architecture, ADRs 0001–0011, roadmap with ownership, contributing and onboarding guides, templates, MIT licence. |
