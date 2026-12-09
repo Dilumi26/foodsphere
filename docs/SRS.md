@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 (draft) |
-| **Date** | 2026-11-29 |
-| **Status** | Draft — open questions in [section 10](#10-assumptions-and-open-questions) must be answered for v0.2 |
+| **Version** | 0.2 |
+| **Date** | 2026-12-09 |
+| **Status** | Baseline for Phase 1 — open questions Q1–Q11 decided in [section 10](#10-assumptions-and-decisions) |
 | **Authors** | Ridmal, Dilumi |
 | **Related** | [PROGRESS.md](PROGRESS.md) (roadmap), [architecture.md](architecture.md), [ADRs](adr/README.md) |
 
@@ -356,11 +356,11 @@ sequenceDiagram
 | System | Use | Notes |
 |---|---|---|
 | PayHere | Card payments in LKR | Sandbox; hosted checkout + server notification |
-| Map tiles and geocoding | Maps, address search | Provider decided in Q5 (OpenStreetMap-based is free) |
+| Map tiles and geocoding | Maps, address search | OpenStreetMap (Leaflet tiles, Nominatim geocoding) — Q5; ADR in Phase 5 |
 | Image storage | Restaurant and dish images | Decided by ADR in Phase 3 (e.g. Cloudinary, S3) |
-| Email provider | Transactional email | Q8 |
-| Web push | Browser notifications | Q6 |
-| LLM provider | Chatbot, embeddings | Q7 |
+| Email provider | Transactional email | Mailpit in development; a free-tier provider for the demo — Q8 |
+| Web push | Browser notifications | Web Push (VAPID) — Q6 |
+| LLM provider | Chatbot, embeddings | Decided by ADR in Phase 7 — Q7 |
 
 ---
 
@@ -478,14 +478,14 @@ Data needed by another service is obtained through that service's **API** or kep
 |---|---|
 | BR-01 | A cart and an order contain items from exactly one restaurant. |
 | BR-02 | An order can be placed only if the restaurant is approved and open, the delivery address is within the restaurant's delivery radius, and the items subtotal is at least the minimum order. |
-| BR-03 | A restaurant must accept or reject a new order within **5 minutes**; otherwise it is auto-rejected and fully refunded. *(value to confirm, Q10)* |
+| BR-03 | A restaurant must accept or reject a new order within **5 minutes**; otherwise it is auto-rejected and fully refunded. *(Q10)* |
 | BR-04 | A customer can cancel free of charge until the restaurant accepts; after that, cancellation goes through support/admin. |
-| BR-05 | Delivery fee = base fee + per-km rate × distance (rounded to the nearest LKR 10). *(values in Q2)* |
+| BR-05 | Delivery fee = **LKR 100** base + **LKR 40 per km** × distance, rounded to the nearest LKR 10. Distance = straight-line distance from restaurant to delivery address × **1.3** road factor (until a routing provider is adopted). *(Q2, Q5)* |
 | BR-06 | Dispatch offers a delivery to one driver at a time for **30 seconds**; search radius widens 3 → 5 → 8 km; after **10 minutes** without a driver, admin is alerted and the order may be cancelled and refunded. |
 | BR-07 | Prices, fees and item names are copied into the order when it is placed; later menu changes do not alter existing orders. |
-| BR-08 | Cash on delivery is allowed only up to a maximum order total. *(value in Q3)* |
+| BR-08 | Cash on delivery is allowed only up to an order total of **LKR 10,000**. *(Q3)* |
 | BR-09 | Reviews are allowed only after delivery, within 7 days, once per target (restaurant, driver) per order. |
-| BR-10 | Platform commission is a percentage of the items subtotal; the driver earns the delivery fee (minus any platform share). *(values in Q1)* |
+| BR-10 | Platform commission is **15%** of the items subtotal; the driver keeps **100%** of the delivery fee. No customer service fee in the MVP; no driver tips until v1.1+. *(Q1, Q9, Q11)* |
 | BR-11 | A driver's live location is visible only to the customer of the order they are delivering, and only until delivery. |
 | BR-12 | All amounts are in LKR with two decimal places, stored as exact decimals. |
 | BR-13 | Inactive carts expire after 7 days. |
@@ -529,11 +529,11 @@ Refunds are issued automatically for paid orders that end in REJECTED or CANCELL
 
 ---
 
-## 10. Assumptions and open questions
+## 10. Assumptions and decisions
 
-To be answered together by Ridmal and Dilumi for **v0.2**:
+Answered together by Ridmal and Dilumi for **v0.2**. Values that affect fees or timeouts are configuration, so they can change later without a code change.
 
-| # | Question | Default if not decided |
+| # | Question | Decision (v0.2) |
 |---|---|---|
 | Q1 | Platform commission % and driver share of the delivery fee (BR-10)? | 15% commission; driver keeps 100% of the delivery fee |
 | Q2 | Base delivery fee and per-km rate (BR-05)? | LKR 100 base + LKR 40/km |
@@ -541,7 +541,7 @@ To be answered together by Ridmal and Dilumi for **v0.2**:
 | Q4 | Which cities for demo data? | Kandy and Colombo |
 | Q5 | Map and distance provider: OpenStreetMap (free; Leaflet + OSRM routing later) or Google Maps (paid beyond free tier)? | OpenStreetMap + straight-line distance × 1.3 road factor |
 | Q6 | Push notifications: Web Push (VAPID) or Firebase Cloud Messaging? | Web Push |
-| Q7 | LLM provider: local model (Ollama, free, needs RAM) or hosted API (cost per use)? | Decide in Phase 7 ADR |
+| Q7 | LLM provider: local model (Ollama, free, needs RAM) or hosted API (cost per use)? | Deferred: decided in a Phase 7 ADR |
 | Q8 | Email provider for development and demo? | Mailpit (local test inbox) in development; a free-tier provider for the demo |
 | Q9 | Should tips for drivers be supported? | No (v1.1+) |
 | Q10 | Restaurant acceptance timeout and driver offer timeout values (BR-03, BR-06)? | 5 minutes / 30 seconds |
@@ -598,3 +598,4 @@ Every requirement ID is referenced by:
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-11-29 | First draft, based on the ShopSphere SRS structure and adapted to food delivery |
+| 0.2 | 2026-12-09 | Open questions Q1–Q11 decided (section 10); values folded into BR-03, BR-05, BR-08, BR-10 and external systems |

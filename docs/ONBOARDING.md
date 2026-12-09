@@ -45,7 +45,7 @@ Read in this order. Aim to explain each in your own words, not to memorise.
 | # | Document | Focus on |
 |---|---|---|
 | 1 | [README](../README.md) | What FoodSphere is; services and ports |
-| 2 | [SRS](SRS.md) | Sections 1–4 fully; section 8 (business rules, order states); section 10 (open questions) |
+| 2 | [SRS](SRS.md) | Sections 1–4 fully; section 8 (business rules, order states); section 10 (decisions) |
 | 3 | [architecture.md](architecture.md) | Containers diagram, order Saga, dispatch and tracking flows |
 | 4 | [ADRs](adr/README.md) 0001–0011 | *Why* each technology was chosen and what it costs |
 | 5 | [PROGRESS.md](PROGRESS.md) | Roadmap, your tasks, lessons from ShopSphere |
