@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-09
 
 ---
 
@@ -113,10 +113,10 @@ Each task lists *done when* (acceptance criteria). Requirement IDs refer to the 
 
 ### Phase 0 — Documents and workflow 🟡
 
-- [ ] **0.1 Create the repository** — 👤 Dilumi
+- [x] **0.1 Create the repository** — 👤 Dilumi
   - Create an **empty** public repo `foodsphere` (no README, licence or .gitignore, so the first push does not conflict); invite RidmalChamod as collaborator.
   - *Done when:* both of us can push.
-- [ ] **0.2 Add the starter documents** — 👤 Ridmal
+- [x] **0.2 Add the starter documents** — 👤 Ridmal
   - Commit this documentation set as the first commit: `Add project documentation (Phase 0)`.
 - [ ] **0.3 Protect `main`** — 👤 Dilumi (repository owner)
   - Settings → Branches → rule for `main`: require a pull request with 1 approval; require status checks (once CI exists in 1.7).
@@ -251,3 +251,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | Date | Change |
 |---|---|
 | 2026-11-29 | Project started. Phase 0 documents: SRS v0.1, architecture, ADRs 0001–0011, roadmap with ownership, contributing and onboarding guides, templates, MIT licence. |
+| 2026-12-09 | Ticked 0.1 (repository created, both can push) and 0.2 (Phase 0 documents committed in `fec618e`). |
