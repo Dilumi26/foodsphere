@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ---
 
@@ -45,7 +45,7 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| **0** | Documents, repository, workflow | 🟡 In progress |
+| **0** | Documents, repository, workflow | ✅ Done |
 | **1** | Foundation: Maven, Eureka, gateway, service skeletons, Docker Compose, database per service, CI | ⬜ |
 | **2** | Accounts: four roles, JWT, refresh tokens, approvals | ⬜ |
 | **3** | Restaurants, menus, location search, cart | ⬜ |
@@ -111,18 +111,18 @@ Problems we already solved once; the fixes are built into the plan.
 
 Each task lists *done when* (acceptance criteria). Requirement IDs refer to the [SRS](SRS.md).
 
-### Phase 0 — Documents and workflow 🟡
+### Phase 0 — Documents and workflow ✅
 
 - [x] **0.1 Create the repository** — 👤 Dilumi
   - Create an **empty** public repo `foodsphere` (no README, licence or .gitignore, so the first push does not conflict); invite RidmalChamod as collaborator.
   - *Done when:* both of us can push.
 - [x] **0.2 Add the starter documents** — 👤 Ridmal
   - Commit this documentation set as the first commit: `Add project documentation (Phase 0)`.
-- [ ] **0.3 Protect `main`** — 👤 Dilumi (repository owner)
+- [x] **0.3 Protect `main`** — 👤 Dilumi (repository owner)
   - Settings → Branches → rule for `main`: require a pull request with 1 approval; require status checks (once CI exists in 1.7).
-- [ ] **0.4 Project board** — 👤 Dilumi
+- [x] **0.4 Project board** — 👤 Dilumi
   - GitHub Projects board (To do / In progress / Review / Done); one issue per task, assigned to its owner.
-- [ ] **0.5 Review the SRS and answer open questions Q1–Q11** — 👥 Both
+- [x] **0.5 Review the SRS and answer open questions Q1–Q11** — 👥 Both
   - *Done when:* SRS v0.2 merged.
 - **Documents (Phase 0):**
   - [x] SRS v0.1 — [SRS.md](SRS.md)
@@ -130,7 +130,7 @@ Each task lists *done when* (acceptance criteria). Requirement IDs refer to the 
   - [x] ADRs 0001–0011 — [adr/](adr/README.md)
   - [x] Roadmap with ownership — this file
   - [x] CONTRIBUTING, ONBOARDING, PR and issue templates, LICENSE (MIT)
-  - [ ] SRS v0.2 (open questions answered)
+  - [x] SRS v0.2 (open questions answered)
 
 ### Phase 1 — Foundation ⬜
 
@@ -252,3 +252,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 |---|---|
 | 2026-11-29 | Project started. Phase 0 documents: SRS v0.1, architecture, ADRs 0001–0011, roadmap with ownership, contributing and onboarding guides, templates, MIT licence. |
 | 2026-12-09 | Ticked 0.1 (repository created, both can push) and 0.2 (Phase 0 documents committed in `fec618e`). |
+| 2026-12-10 | Phase 0 complete: `main` protected (PR + 1 approval, admins included, no force pushes); project board with issues #3–#13 for Phase 0–1 tasks; SRS v0.2 merged (#2). Fixed the SRS contents link to section 10. |
