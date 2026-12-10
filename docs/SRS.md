@@ -21,7 +21,7 @@
 7. [Data requirements](#7-data-requirements)
 8. [Business rules](#8-business-rules)
 9. [Release scope](#9-release-scope)
-10. [Assumptions and open questions](#10-assumptions-and-open-questions)
+10. [Assumptions and decisions](#10-assumptions-and-decisions)
 11. [Traceability](#11-traceability)
 12. [Glossary](#12-glossary)
 
