@@ -1,0 +1,175 @@
+# FoodSphere — local development stack (ADR 0009).
+#
+#   cp .env.example .env        # Windows: copy .env.example .env
+#   docker compose up -d
+#   docker compose ps           # wait until every container is (healthy)
+#
+# This file currently holds the shared infrastructure (task 1.5). The Spring Boot services and
+# ai-service are added below as they get Dockerfiles; each one waits for what it needs with
+#   depends_on: { postgres: { condition: service_healthy } }
+#
+# Inside the Docker network, containers reach each other by service name (postgres:5432,
+# kafka:9092, ...). From your machine, use localhost and the published ports listed below.
+# Ports are published on 127.0.0.1 only, so nothing is reachable from other machines on your network.
+
+name: foodsphere   # fixes the volume and network prefix: foodsphere_postgres-data, ...
+
+# ---------------------------------------------------------------------------------------------
+# Shared fragments (YAML anchors). `<<: *name` merges a fragment into a service.
+# ---------------------------------------------------------------------------------------------
+x-defaults: &defaults
+  restart: unless-stopped
+  networks: [foodsphere]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }   # stop container logs filling the disk
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 20s
+
+services:
+
+  # PostgreSQL + pgvector: one container, one database and one login per service (ADR 0007).
+  # The databases and logins are created by the init scripts in infrastructure/postgres/init
+  # (task 1.6). Init scripts run ONLY on an empty volume; see CONTRIBUTING "Common problems".
+  postgres:
+    <<: *defaults
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Read by the init script to create each service's login.
+      USERS_DB_PASSWORD: ${USERS_DB_PASSWORD:?set USERS_DB_PASSWORD in .env}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?set ORDERS_DB_PASSWORD in .env}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:?set PAYMENTS_DB_PASSWORD in .env}
+      DELIVERIES_DB_PASSWORD: ${DELIVERIES_DB_PASSWORD:?set DELIVERIES_DB_PASSWORD in .env}
+      REVIEWS_DB_PASSWORD: ${REVIEWS_DB_PASSWORD:?set REVIEWS_DB_PASSWORD in .env}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?set NOTIFICATIONS_DB_PASSWORD in .env}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?set AI_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+
+  # MongoDB: restaurant-service (restaurants with nested menus).
+  mongodb:
+    <<: *defaults
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+
+  # Redis: cart-service (expiring cart keys) and delivery-service (GEO driver positions, ADR 0011).
+  redis:
+    <<: *defaults
+    image: redis:8.0-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--appendonly", "yes"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}   # lets redis-cli (the healthcheck) authenticate
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "redis-cli", "ping"]
+
+  # Elasticsearch: search-service (geo + full-text). Single node, security off: local use only.
+  elasticsearch:
+    <<: *defaults
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.1.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms512m -Xmx512m}   # keep memory use predictable
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    ports:
+      - "127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200"
+    healthcheck:
+      <<: *healthcheck
+      # A single node cannot place replicas, so "yellow" is the healthy state here.
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      start_period: 60s
+
+  # Kafka in KRaft mode: one node acting as both broker and controller, no ZooKeeper (ADR 0006).
+  # Listeners:
+  #   PLAINTEXT       kafka:9092      for containers (the services)
+  #   PLAINTEXT_HOST  localhost:29092 for your machine (IDE runs, kafka CLI tools)
+  #   CONTROLLER      kafka:9093      KRaft internal traffic
+  kafka:
+    <<: *defaults
+    image: apache/kafka:4.1.0
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # One broker, so every internal topic can only have one copy.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx512m}
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT:-29092}:29092"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      start_period: 30s
+
+  # Zipkin: distributed tracing UI at http://localhost:9411 (in-memory storage, cleared on restart).
+  zipkin:
+    <<: *defaults
+    image: openzipkin/zipkin:3
+    ports:
+      - "127.0.0.1:${ZIPKIN_PORT:-9411}:9411"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "docker-healthcheck"]   # script shipped in the Zipkin image
+
+  # Mailpit: catches every email the services send. Web UI at http://localhost:8025, SMTP on 1025.
+  mailpit:
+    <<: *defaults
+    image: axllent/mailpit:v1.27.0
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "/mailpit", "readyz"]
+
+networks:
+  foodsphere:
+    name: foodsphere
+
+# Named volumes keep data between `docker compose down` and `up`.
+# `docker compose down -v` deletes them all (fresh databases; Postgres init scripts run again).
+volumes:
+  postgres-data:
+  mongo-data:
+  redis-data:
+  elasticsearch-data:
+  kafka-data:
