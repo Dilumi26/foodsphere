@@ -1,0 +1,118 @@
+# Moves an issue to "In Progress" on the FoodSphere project board when someone pushes a new
+# branch whose name carries the issue number (CONTRIBUTING §3):
+#
+#   chore/12-ci          → issue #12
+#   feature/9-skeletons  → issue #9
+#
+# The rest of the board is moved by the board's built-in workflows:
+#   PR linked to the issue ("Closes #12") → In Review;  PR merged / issue closed → Done.
+#
+# The card only moves FORWARD: an issue already In Review or Done, or a closed issue, is left alone.
+# A branch without an issue number (e.g. docs/typo) is skipped.
+#
+# Needs a repository secret PROJECT_TOKEN: a classic personal access token of the board owner with
+# the `project` scope (GITHUB_TOKEN cannot change a user-owned Project board).
+
+name: Project board — In Progress
+
+on:
+  create:   # a branch or tag was pushed for the first time
+
+permissions: {}   # GITHUB_TOKEN is not used; everything goes through PROJECT_TOKEN
+
+jobs:
+  move-to-in-progress:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+      BRANCH: ${{ github.ref_name }}            # passed as env, never pasted into the script
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
+      # FoodSphere board (https://github.com/users/Dilumi26/projects/1). To look these up again:
+      #   gh project list --owner Dilumi26 --format json
+      #   gh project field-list 1 --owner Dilumi26 --format json
+      PROJECT_ID: PVT_kwHOC08B_s4BvTRI
+      STATUS_FIELD_ID: PVTSSF_lAHOC08B_s4BvTRIzhtUADA
+      IN_PROGRESS_OPTION_ID: 47fc9ee4
+    steps:
+      - name: Move the linked issue to In Progress
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Repository secret PROJECT_TOKEN is not set (see the comment at the top of this file)."
+            exit 1
+          fi
+
+          # 1. Issue number from the branch name: <type>/<number>-<short-name>
+          if [[ ! "$BRANCH" =~ ^[a-z]+/([0-9]+)- ]]; then
+            echo "::notice::Branch '$BRANCH' has no issue number (expected <type>/<issue>-<name>); nothing to do."
+            exit 0
+          fi
+          ISSUE="${BASH_REMATCH[1]}"
+
+          # 2. The issue, its state and its card (if any) on our board
+          if ! data=$(gh api graphql -F number="$ISSUE" -f owner="$OWNER" -f repo="$REPO" -f query='
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  issue(number: $number) {
+                    id
+                    state
+                    projectItems(first: 20) {
+                      nodes {
+                        id
+                        project { id }
+                        status: fieldValueByName(name: "Status") {
+                          ... on ProjectV2ItemFieldSingleSelectValue { name }
+                        }
+                      }
+                    }
+                  }
+                }
+              }'); then
+            echo "::notice::#$ISSUE is not an issue in $OWNER/$REPO (maybe a pull request number); nothing to do."
+            exit 0
+          fi
+
+          ISSUE_ID=$(jq -r '.data.repository.issue.id' <<<"$data")
+          STATE=$(jq -r '.data.repository.issue.state' <<<"$data")
+          ITEM_ID=$(jq -r --arg p "$PROJECT_ID" \
+            '.data.repository.issue.projectItems.nodes[] | select(.project.id == $p) | .id' <<<"$data")
+          STATUS=$(jq -r --arg p "$PROJECT_ID" \
+            '.data.repository.issue.projectItems.nodes[] | select(.project.id == $p) | .status.name // ""' <<<"$data")
+
+          if [[ "$STATE" != "OPEN" ]]; then
+            echo "::notice::Issue #$ISSUE is $STATE; leaving the board alone."
+            exit 0
+          fi
+
+          # 3. Only move forward: Todo (or no status yet) → In Progress
+          if [[ -n "$STATUS" && "$STATUS" != "Todo" ]]; then
+            echo "::notice::Issue #$ISSUE is already '$STATUS'; leaving it there."
+            exit 0
+          fi
+
+          # 4. Not on the board yet? Add it first.
+          if [[ -z "$ITEM_ID" ]]; then
+            ITEM_ID=$(gh api graphql -f project="$PROJECT_ID" -f content="$ISSUE_ID" -f query='
+                mutation($project: ID!, $content: ID!) {
+                  addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } }
+                }' --jq '.data.addProjectV2ItemById.item.id')
+            echo "Added issue #$ISSUE to the board."
+          fi
+
+          # 5. Set Status = In Progress
+          gh api graphql \
+            -f project="$PROJECT_ID" -f item="$ITEM_ID" \
+            -f field="$STATUS_FIELD_ID" -f option="$IN_PROGRESS_OPTION_ID" -f query='
+              mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                updateProjectV2ItemFieldValue(input: {
+                  projectId: $project, itemId: $item, fieldId: $field,
+                  value: { singleSelectOptionId: $option }
+                }) { projectV2Item { id } }
+              }' > /dev/null
+
+          echo "::notice::Issue #$ISSUE moved to In Progress (branch $BRANCH)."
