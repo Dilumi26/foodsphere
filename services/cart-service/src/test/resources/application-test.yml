@@ -1,0 +1,4 @@
+# Tests run without Eureka or the Docker stack (CONTRIBUTING §7).
+eureka:
+  client:
+    enabled: false
