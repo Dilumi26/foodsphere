@@ -18,9 +18,11 @@ git clone https://github.com/Dilumi26/foodsphere.git
 cd foodsphere
 cp .env.example .env            # Windows: copy .env.example .env   (from Phase 1)
 ./mvnw clean verify             # Windows: .\mvnw.cmd clean verify
-docker compose up -d
+docker compose up -d --build    # first run builds all 12 service images (several minutes)
 docker compose ps               # wait until all are (healthy)
 ```
+
+Then open the Eureka dashboard at http://localhost:8761 (every Spring service listed as UP) and call the API through the gateway at http://localhost:8080. To run one service from your IDE instead, stop its container first (`docker compose stop user-service`): both use the same port.
 
 **Common problems** (all met in ShopSphere)
 - `./mvnw: Permission denied` on macOS/Linux → `chmod +x mvnw`. CI does this automatically.

@@ -1,0 +1,30 @@
+# Keeps the build context (the repository root) small and free of secrets and build output.
+# Docker reads this file only for builds whose context is the repository root (services/Dockerfile).
+# ai-service has its own: ai-service/.dockerignore.
+
+# Secrets
+.env
+
+# Version control, IDEs, OS
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Build output and dependencies (the image builds its own)
+**/target/
+**/node_modules/
+**/.next/
+**/__pycache__/
+**/.venv/
+**/venv/
+
+# Not needed to build the Java services
+docs/
+infrastructure/
+ai-service/
+frontend/
+*.md
