@@ -1,12 +1,19 @@
 # FoodSphere — local development stack (ADR 0009).
 #
 #   cp .env.example .env        # Windows: copy .env.example .env
-#   docker compose up -d
+#   docker compose up -d --build
 #   docker compose ps           # wait until every container is (healthy)
 #
-# This file currently holds the shared infrastructure (task 1.5). The Spring Boot services and
-# ai-service are added below as they get Dockerfiles; each one waits for what it needs with
+# Two parts:
+#   1. Infrastructure: PostgreSQL, MongoDB, Redis, Elasticsearch, Kafka, Zipkin, Mailpit.
+#   2. Application: discovery-service (Eureka), api-gateway, the nine Spring Boot services and
+#      ai-service. The Spring services are built from services/Dockerfile, ai-service from
+#      ai-service/Dockerfile.
+#
+# Start-up order: discovery-service first; every other Spring service waits until Eureka is healthy.
+# The services do not use a data store yet: each one gets
 #   depends_on: { postgres: { condition: service_healthy } }
+# (or mongodb, redis, ...) in the phase that adds its database.
 #
 # Inside the Docker network, containers reach each other by service name (postgres:5432,
 # kafka:9092, ...). From your machine, use localhost and the published ports listed below.
@@ -30,7 +37,28 @@ x-healthcheck: &healthcheck
   retries: 10
   start_period: 20s
 
+# Settings shared by every Spring Boot service. Each service adds its build argument, port and
+# SERVER_PORT; YAML merge keys (`<<:`) also work inside `environment` (see x-spring-env).
+x-spring-service: &spring-service
+  <<: *defaults
+  mem_limit: ${SPRING_MEM_LIMIT:-512m}   # the JVM heap is 75% of this (services/Dockerfile)
+  depends_on:
+    discovery-service:
+      condition: service_healthy
+  healthcheck:
+    <<: *healthcheck
+    # $$ is a literal $ for Compose: the shell inside the container reads SERVER_PORT.
+    test: ["CMD-SHELL", "curl -fsS http://localhost:$${SERVER_PORT}/actuator/health || exit 1"]
+    start_period: 60s   # eleven JVMs starting at once can be slow
+
+x-spring-env: &spring-env
+  EUREKA_URL: http://discovery-service:8761/eureka
+
 services:
+
+  # ===========================================================================================
+  # 1. Infrastructure
+  # ===========================================================================================
 
   # PostgreSQL + pgvector: one container, one database and one login per service (ADR 0007).
   # The databases and logins are created by the init scripts in infrastructure/postgres/init
@@ -139,6 +167,8 @@ services:
       <<: *healthcheck
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       start_period: 30s
+      # The check starts its own JVM; 5s is too tight while the Spring services start alongside.
+      timeout: 15s
 
   # Zipkin: distributed tracing UI at http://localhost:9411 (in-memory storage, cleared on restart).
   zipkin:
@@ -160,6 +190,169 @@ services:
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "/mailpit", "readyz"]
+
+  # ===========================================================================================
+  # 2. Application services
+  #    Eureka dashboard: http://localhost:8761    API entry point: http://localhost:8080
+  #    Each service's own port is published too, for calling it directly while debugging.
+  #    Stop a service's container before running the same service from your IDE (same port).
+  # ===========================================================================================
+
+  # Eureka server: every Spring service registers here (ADR 0005).
+  discovery-service:
+    <<: *defaults
+    build: &spring-build
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: discovery-service }
+    image: foodsphere/discovery-service:local
+    mem_limit: ${SPRING_MEM_LIMIT:-512m}
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_HOSTNAME: discovery-service
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:$${SERVER_PORT}/actuator/health || exit 1"]
+      start_period: 60s
+
+  # Single entry point. Waits only for Eureka: routes are looked up per request, so a service that
+  # is still starting returns 503 instead of holding the gateway back.
+  api-gateway:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: api-gateway }
+    image: foodsphere/api-gateway:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8080
+      AI_SERVICE_URL: http://ai-service:8090   # ai-service is routed by URL, not Eureka
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  user-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: user-service }
+    image: foodsphere/user-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8081
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  restaurant-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: restaurant-service }
+    image: foodsphere/restaurant-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8082
+    ports:
+      - "127.0.0.1:8082:8082"
+
+  cart-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: cart-service }
+    image: foodsphere/cart-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8083
+    ports:
+      - "127.0.0.1:8083:8083"
+
+  order-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: order-service }
+    image: foodsphere/order-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8084
+    ports:
+      - "127.0.0.1:8084:8084"
+
+  payment-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: payment-service }
+    image: foodsphere/payment-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8085
+    ports:
+      - "127.0.0.1:8085:8085"
+
+  search-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: search-service }
+    image: foodsphere/search-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8086
+    ports:
+      - "127.0.0.1:8086:8086"
+
+  notification-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: notification-service }
+    image: foodsphere/notification-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8087
+    ports:
+      - "127.0.0.1:8087:8087"
+
+  delivery-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: delivery-service }
+    image: foodsphere/delivery-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8088
+    ports:
+      - "127.0.0.1:8088:8088"
+
+  review-service:
+    <<: *spring-service
+    build:
+      <<: *spring-build
+      args: { SERVICE: review-service }
+    image: foodsphere/review-service:local
+    environment:
+      <<: *spring-env
+      SERVER_PORT: 8089
+    ports:
+      - "127.0.0.1:8089:8089"
+
+  # Python FastAPI service. Does not register with Eureka; the gateway reaches it by URL.
+  ai-service:
+    <<: *defaults
+    build:
+      context: ./ai-service
+    image: foodsphere/ai-service:local
+    mem_limit: ${AI_MEM_LIMIT:-512m}
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      <<: *healthcheck
+      # python:3.12-slim has no curl; Python's standard library does the request instead.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health', timeout=4)"]
 
 networks:
   foodsphere:
