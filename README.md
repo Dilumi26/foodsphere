@@ -1,8 +1,10 @@
 # FoodSphere
 
+[![CI](https://github.com/Dilumi26/foodsphere/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dilumi26/foodsphere/actions/workflows/ci.yml)
+
 FoodSphere is an AI-assisted **food delivery platform** for Sri Lanka. Customers order from nearby restaurants and track their driver live on a map; restaurants manage menus and incoming orders; drivers receive delivery offers and deliver them; admins approve partners and keep the platform running.
 
-> **Status:** Phase 0 — documentation and planning. Code starts in Phase 1. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** Phase 1 — foundation (Maven build, Docker Compose infrastructure, database per service, CI) in progress. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Highlights
 
