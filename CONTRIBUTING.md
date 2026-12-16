@@ -38,14 +38,24 @@ docker compose ps               # wait until all are (healthy)
 
 ## 3. Branches
 
-Never commit directly to `main`. Create a branch from the latest `main` (pull first):
+Never commit directly to `main`. Create a branch from the latest `main` (pull first), with the **issue number** after the type:
 
 | Type | Pattern | Example |
 |---|---|---|
-| Feature | `feature/<short-name>` | `feature/driver-dispatch` |
-| Bug fix | `fix/<short-name>` | `fix/delivery-fee-rounding` |
-| Documentation | `docs/<short-name>` | `docs/srs-v0.2` |
-| Build, CI, tooling | `chore/<short-name>` | `chore/compose-healthchecks` |
+| Feature | `feature/<issue>-<short-name>` | `feature/31-driver-dispatch` |
+| Bug fix | `fix/<issue>-<short-name>` | `fix/42-delivery-fee-rounding` |
+| Documentation | `docs/<issue>-<short-name>` | `docs/18-srs-v0.3` |
+| Build, CI, tooling | `chore/<issue>-<short-name>` | `chore/12-ci` |
+
+The issue number moves the card on the project board automatically:
+
+| You do | The card moves to | How |
+|---|---|---|
+| Push the new branch (`git push -u origin chore/12-ci`) | **In Progress** | [project-in-progress.yml](.github/workflows/project-in-progress.yml) |
+| Open a PR whose description says `Closes #12` | **In Review** | Board workflow "Pull request linked to issue" |
+| Merge the PR (issue #12 closes) | **Done** | Board workflow "Pull request merged" / "Item closed" |
+
+A branch without an issue number (`docs/fix-typo`) still works; the board just isn't touched.
 
 ## 4. Commits
 
