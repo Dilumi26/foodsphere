@@ -1,0 +1,77 @@
+# Continuous integration: builds and tests every pull request and every push to main.
+#
+# Two jobs run in parallel, and each shows as its own check on the pull request:
+#   "Build and test (Maven)"   – compiles every module and runs every test with JDK 25
+#   "Validate Docker Compose"  – checks docker-compose.yml without starting anything
+#
+# Branch protection on main requires both checks (Settings → Branches), so a red PR cannot merge.
+# The job names below are what branch protection matches on: rename them only together with that rule.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:   # "Run workflow" button on the Actions tab
+
+# CI only reads the repository; it never pushes, comments or changes anything.
+permissions:
+  contents: read
+
+# A new push to the same PR or branch cancels the run that is still going for the older commit.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (Maven)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25 (Temurin) with a Maven download cache
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"   # the root pom's enforcer rejects anything older
+          cache: maven         # keeps ~/.m2 between runs, keyed on the pom.xml files
+
+      # mvnw was committed from Windows, where git may not record the executable bit.
+      # Without this, Linux refuses to run it: "Permission denied", exit code 126.
+      - name: Make the Maven wrapper executable
+        run: chmod +x mvnw
+
+      # -B: batch mode (no colours or prompts)  -ntp: no download-progress lines in the log
+      - name: Build and run all tests
+        run: ./mvnw -B -ntp verify
+
+      # Only when something failed: the full test reports, downloadable from the run's Summary page.
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: "**/target/surefire-reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  compose:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # docker-compose.yml requires its passwords (${VAR:?...}); the example values are enough to validate.
+      - name: Create .env from the example
+        run: cp .env.example .env
+
+      # Parses the file, fills in every variable and checks the structure, without pulling or starting anything.
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
