@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-16
 
 ---
 
@@ -137,11 +137,11 @@ Each task lists *done when* (acceptance criteria). Requirement IDs refer to the 
 Rebuild the foundation ourselves, using ShopSphere as a reference, so we both understand every file.
 
 - [ ] **1.1 Install tools** — 👥 Both: JDK 25 (Temurin), Docker Desktop (memory and disk location set), IDE, Node 22 LTS, Python 3.12+. *Done when:* everyone's `java -version` shows 25.
-- [ ] **1.2 Maven parent + wrapper** — 👤 Ridmal: root `pom.xml` (Java 25, Spring Boot 4 and Spring Cloud BOMs, compiler `-parameters`, `repackage`), Maven wrapper. *Done when:* `./mvnw verify` succeeds.
+- [x] **1.2 Maven parent + wrapper** — 👤 Ridmal: root `pom.xml` (Java 25, Spring Boot 4 and Spring Cloud BOMs, compiler `-parameters`, `repackage`), Maven wrapper. *Done when:* `./mvnw verify` succeeds.
 - [ ] **1.3 Discovery + gateway** — 👤 Dilumi: Eureka server; gateway with explicit `lb://` routes for every service. *Done when:* the Eureka dashboard runs and the gateway starts.
 - [ ] **1.4 Service skeletons** — 👤 Dilumi: user, restaurant, cart, order, payment, search, notification, delivery, review (Spring Boot app class, `application.yml` with `${ENV:default}`, Actuator health, Eureka client, test profile); ai-service FastAPI skeleton with `/health`.
 - [ ] **1.5 Docker Compose + infrastructure** — 👤 Ridmal: multi-stage Dockerfiles with locked cache mounts; Compose with anchors, healthchecks, `depends_on: service_healthy`; PostgreSQL (pgvector), MongoDB, Redis, Elasticsearch, Kafka (KRaft), Zipkin, Mailpit; `.env.example`.
-- [ ] **1.6 Database per service** — 👤 Dilumi: Postgres init script creating `users_db`, `orders_db`, `payments_db`, `deliveries_db`, `reviews_db`, `notifications_db`, `ai_db` (+ pgvector), each with its own login and `CONNECT` revoked from others. *Done when:* each login reaches only its own database (test the refusal too).
+- [x] **1.6 Database per service** — 👤 Dilumi: Postgres init script creating `users_db`, `orders_db`, `payments_db`, `deliveries_db`, `reviews_db`, `notifications_db`, `ai_db` (+ pgvector), each with its own login and `CONNECT` revoked from others. *Done when:* each login reaches only its own database (test the refusal too).
 - [ ] **1.7 CI** — 👤 Ridmal: GitHub Actions — JDK 25, `chmod +x mvnw`, `./mvnw -B -ntp verify`, `docker compose config --quiet`; badge in README; required checks added to branch protection.
 - [ ] **1.8 First full run** — 👥 Both: `docker compose up -d`; all containers healthy; services in Eureka; a request through the gateway reaches a service.
 - *Done when:* the full stack runs on **both** laptops and CI is green.
@@ -253,3 +253,5 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-11-29 | Project started. Phase 0 documents: SRS v0.1, architecture, ADRs 0001–0011, roadmap with ownership, contributing and onboarding guides, templates, MIT licence. |
 | 2026-12-09 | Ticked 0.1 (repository created, both can push) and 0.2 (Phase 0 documents committed in `fec618e`). |
 | 2026-12-10 | Phase 0 complete: `main` protected (PR + 1 approval, admins included, no force pushes); project board with issues #3–#13 for Phase 0–1 tasks; SRS v0.2 merged (#2). Fixed the SRS contents link to section 10. |
+| 2026-12-14 | 1.2 done: Maven parent POM (Spring Boot 4.2.0, Spring Cloud 2026.0.0, Java 25 enforced) and Maven wrapper merged (#15). |
+| 2026-12-16 | 1.6 done: Postgres init script creates one database and one login per service, revokes `CONNECT` from `PUBLIC`, enables pgvector in `ai_db`; `infrastructure/postgres/test-isolation.sh` passes all 49 login/database checks plus pgvector, and fails when isolation is broken on purpose. |
