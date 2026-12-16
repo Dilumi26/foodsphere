@@ -60,6 +60,10 @@
         <module>services/cart-service</module>
         <module>services/order-service</module>
         <module>services/payment-service</module>
+        <module>services/search-service</module>
+        <module>services/notification-service</module>
+        <module>services/delivery-service</module>
+        <module>services/review-service</module>
     </modules>
 
     <properties>
