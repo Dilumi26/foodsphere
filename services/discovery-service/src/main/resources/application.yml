@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: discovery-service
+
+server:
+  port: ${SERVER_PORT:8761}
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:localhost}
+  client:
+    # This IS the registry, so it does not register with itself or fetch a registry.
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Local development: forget stopped services quickly. Keep the default (true) in production.
+    enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-16
 
 ---
 
@@ -138,7 +138,7 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 
 - [ ] **1.1 Install tools** — 👥 Both: JDK 25 (Temurin), Docker Desktop (memory and disk location set), IDE, Node 22 LTS, Python 3.12+. *Done when:* everyone's `java -version` shows 25.
 - [ ] **1.2 Maven parent + wrapper** — 👤 Ridmal: root `pom.xml` (Java 25, Spring Boot 4 and Spring Cloud BOMs, compiler `-parameters`, `repackage`), Maven wrapper. *Done when:* `./mvnw verify` succeeds.
-- [ ] **1.3 Discovery + gateway** — 👤 Dilumi: Eureka server; gateway with explicit `lb://` routes for every service. *Done when:* the Eureka dashboard runs and the gateway starts.
+- [x] **1.3 Discovery + gateway** — 👤 Dilumi: Eureka server; gateway with explicit `lb://` routes for every service. *Done when:* the Eureka dashboard runs and the gateway starts.
 - [ ] **1.4 Service skeletons** — 👤 Dilumi: user, restaurant, cart, order, payment, search, notification, delivery, review (Spring Boot app class, `application.yml` with `${ENV:default}`, Actuator health, Eureka client, test profile); ai-service FastAPI skeleton with `/health`.
 - [ ] **1.5 Docker Compose + infrastructure** — 👤 Ridmal: multi-stage Dockerfiles with locked cache mounts; Compose with anchors, healthchecks, `depends_on: service_healthy`; PostgreSQL (pgvector), MongoDB, Redis, Elasticsearch, Kafka (KRaft), Zipkin, Mailpit; `.env.example`.
 - [ ] **1.6 Database per service** — 👤 Dilumi: Postgres init script creating `users_db`, `orders_db`, `payments_db`, `deliveries_db`, `reviews_db`, `notifications_db`, `ai_db` (+ pgvector), each with its own login and `CONNECT` revoked from others. *Done when:* each login reaches only its own database (test the refusal too).
@@ -253,3 +253,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-11-29 | Project started. Phase 0 documents: SRS v0.1, architecture, ADRs 0001–0011, roadmap with ownership, contributing and onboarding guides, templates, MIT licence. |
 | 2026-12-09 | Ticked 0.1 (repository created, both can push) and 0.2 (Phase 0 documents committed in `fec618e`). |
 | 2026-12-10 | Phase 0 complete: `main` protected (PR + 1 approval, admins included, no force pushes); project board with issues #3–#13 for Phase 0–1 tasks; SRS v0.2 merged (#2). Fixed the SRS contents link to section 10. |
+| 2026-12-16 | 1.3 done: discovery-service (Eureka, 8761) and api-gateway (8080) with explicit `lb://` routes for every service, a WebSocket route to delivery-service and a URL route to ai-service. Gateway uses `spring-cloud-starter-gateway-server-webflux` (Spring Cloud Gateway 5 renamed the old starter; routes live under `spring.cloud.gateway.server.webflux`). Verified: dashboard runs, gateway registers as UP, `/api/v1/users/me` returns 503 until user-service exists. |

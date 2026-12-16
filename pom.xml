@@ -53,6 +53,8 @@
         <relativePath>../../pom.xml</relativePath>
     -->
     <modules>
+        <module>services/discovery-service</module>
+        <module>services/api-gateway</module>
     </modules>
 
     <properties>
