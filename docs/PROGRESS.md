@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 
 ---
 
@@ -46,7 +46,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | **0** | Documents, repository, workflow | ✅ Done |
-| **1** | Foundation: Maven, Eureka, gateway, service skeletons, Docker Compose, database per service, CI | ⬜ |
+| **1** | Foundation: Maven, Eureka, gateway, service skeletons, Docker Compose, database per service, CI | ✅ Done |
 | **2** | Accounts: four roles, JWT, refresh tokens, approvals | ⬜ |
 | **3** | Restaurants, menus, location search, cart | ⬜ |
 | **4** | Orders + payments: Saga, PayHere, cash on delivery, refunds | ⬜ |
@@ -132,7 +132,7 @@ Each task lists *done when* (acceptance criteria). Requirement IDs refer to the 
   - [x] CONTRIBUTING, ONBOARDING, PR and issue templates, LICENSE (MIT)
   - [x] SRS v0.2 (open questions answered)
 
-### Phase 1 — Foundation ⬜
+### Phase 1 — Foundation ✅
 
 Rebuild the foundation ourselves, using ShopSphere as a reference, so we both understand every file.
 
@@ -143,7 +143,7 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 - [x] **1.5 Docker Compose + infrastructure** — 👤 Ridmal: multi-stage Dockerfiles with locked cache mounts; Compose with anchors, healthchecks, `depends_on: service_healthy`; PostgreSQL (pgvector), MongoDB, Redis, Elasticsearch, Kafka (KRaft), Zipkin, Mailpit; `.env.example`.
 - [x] **1.6 Database per service** — 👤 Dilumi: Postgres init script creating `users_db`, `orders_db`, `payments_db`, `deliveries_db`, `reviews_db`, `notifications_db`, `ai_db` (+ pgvector), each with its own login and `CONNECT` revoked from others. *Done when:* each login reaches only its own database (test the refusal too).
 - [x] **1.7 CI** — 👤 Ridmal: GitHub Actions — JDK 25, `chmod +x mvnw`, `./mvnw -B -ntp verify`, `docker compose config --quiet`; badge in README; required checks added to branch protection.
-- [ ] **1.8 First full run** — 👥 Both: `docker compose up -d`; all containers healthy; services in Eureka; a request through the gateway reaches a service.
+- [x] **1.8 First full run** — 👥 Both: `docker compose up -d`; all containers healthy; services in Eureka; a request through the gateway reaches a service.
 - *Done when:* the full stack runs on **both** laptops and CI is green.
 - **Documents (Phase 1):** README run instructions; command cheat sheet; lessons learned added here.
 
@@ -229,6 +229,8 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | Redis GEO | Store points and find the nearest ones quickly | delivery-service dispatch |
 | WebSocket / STOMP | A connection that stays open so the server can push updates | Live tracking |
 | KRaft | Kafka's built-in metadata mode; no ZooKeeper | docker-compose.yml |
+| Load-balancer cache | The gateway keeps a copy of the Eureka list and refreshes it about every 30 s, so a service that has just started can get a 503 for a few seconds | api-gateway |
+| Host port vs container port | `127.0.0.1:5433:5432` publishes the container's 5432 on 5433 on your machine; containers still use `postgres:5432` | docker-compose.yml, `.env` |
 
 ---
 
@@ -264,3 +266,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-16 | 1.7 done: `Build and test (Maven)` and `Validate Docker Compose` are required status checks on `main` (branches need not be up to date, so a merge into `main` does not force every open PR to re-merge and lose its approval). |
 | 2026-12-16 | 1.5 done: one multi-stage `services/Dockerfile` for all eleven Spring services (build argument `SERVICE`; copies every module's `pom.xml`; shared `maven-repo` cache mount with `sharing=locked`; JRE runtime as a non-root user, heap = 75% of the container limit) and `ai-service/Dockerfile` (Python 3.12 slim, venv). Compose runs all 12 with anchors (`x-spring-service`, `x-spring-env`), Actuator healthchecks and `depends_on: discovery-service: service_healthy`. The Temurin images have no curl or wget, so the runtime stage installs curl for the healthcheck. Kafka's healthcheck timeout raised to 15s: it starts a JVM and timed out while eleven services started at once. Verified: all 19 containers healthy, ten services registered in Eureka, `/api/v1/users/me` through the gateway reaches user-service. |
 | 2026-12-16 | 1.1 done: both laptops have JDK 25 (`java -version` shows 25), Docker Desktop with its disk image on D:, Node 22 and Python 3.12+ (results on #6). Ridmal's `~/.m2` moved to D: (C: low on space). Dilumi's WSL memory (5 GB) to be raised before the first full run (1.8). |
+| 2026-12-17 | 1.8 done, Phase 1 complete: the full stack runs on both laptops (Ridmal: #24; Dilumi: 7.6 GB laptop, Docker 5.8 GB, `SPRING_MEM_LIMIT=384m`). All 19 containers healthy; 10 services UP in Eureka; every gateway route returns the service's own 404 (ai-service too); database isolation test passes inside Compose. Measured memory: about 4.0 GB in total (Spring services about 200 MB each, Elasticsearch 0.8 GB, Kafka 0.45 GB). Met: a PostgreSQL installed on Windows held port 5432, so the container could not start: set `POSTGRES_PORT=5433` in `.env`. Right after start-up the gateway returned 503 for a few seconds until its copy of the Eureka list refreshed. |
