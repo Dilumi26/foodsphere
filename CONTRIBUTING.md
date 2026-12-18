@@ -6,7 +6,7 @@ This guide covers setup, the daily workflow and the conventions we follow. New t
 
 | Tool | Version | Notes |
 |---|---|---|
-| JDK | **25** (Eclipse Temurin) | Tick "Set JAVA_HOME" in the installer. Maven is **not** needed — use the wrapper (from Phase 1) |
+| JDK | **25** (Eclipse Temurin) | Tick "Set JAVA_HOME" in the installer. Maven is **not** needed — use the wrapper (`mvnw`) |
 | Docker Desktop | Latest | Uses WSL 2 on Windows; give it ~10 GB RAM in `%USERPROFILE%\.wslconfig`; keep its disk image on a drive with free space |
 | Node.js | 22 LTS | Frontend (Phase 6) |
 | Python | 3.12+ | ai-service (Phase 7) |
@@ -16,7 +16,7 @@ This guide covers setup, the daily workflow and the conventions we follow. New t
 ```bash
 git clone https://github.com/Dilumi26/foodsphere.git
 cd foodsphere
-cp .env.example .env            # Windows: copy .env.example .env   (from Phase 1)
+cp .env.example .env            # Windows: copy .env.example .env
 ./mvnw clean verify             # Windows: .\mvnw.cmd clean verify
 docker compose up -d --build    # first run builds all 12 service images (several minutes)
 docker compose ps               # wait until all are (healthy)
@@ -24,13 +24,16 @@ docker compose ps               # wait until all are (healthy)
 
 Then open the Eureka dashboard at http://localhost:8761 (every Spring service listed as UP) and call the API through the gateway at http://localhost:8080. To run one service from your IDE instead, stop its container first (`docker compose stop user-service`): both use the same port.
 
-**Common problems** (all met in ShopSphere)
+**Common problems** (all met in ShopSphere or FoodSphere)
 - `./mvnw: Permission denied` on macOS/Linux → `chmod +x mvnw`. CI does this automatically.
 - `mvnw.cmd` fails with "fail to move MAVEN_HOME" on Windows → antivirus is scanning the download; run it again, or copy a Maven folder into `~/.m2/wrapper/dists/apache-maven-<version>/<hash>/`.
 - Image downloads fail with "short read … unexpected EOF" or "TLS handshake timeout" → run `docker compose pull --ignore-buildable` again (repeat until it succeeds), then `docker compose up -d`.
 - Docker build fails with "read-only file system" or "input/output error" → the drive holding Docker's disk image is full. Free space, or move it: Docker Desktop → Settings → Resources → Advanced → Disk image location (quit Docker Desktop fully and run `wsl --shutdown` first if the move says "file in use").
 - A service logs `password authentication failed` or `database "..._db" does not exist` → your Postgres volume was created before the init script (or before a `*_DB_PASSWORD` change). Init scripts run only on an empty volume: `docker compose down`, `docker volume rm foodsphere_postgres-data`, `docker compose up -d` (deletes local Postgres data).
 - `$'\r': command not found` from a shell script → the file has Windows line endings. `.gitattributes` prevents this for committed files; re-checkout or convert the file to LF.
+- A container fails with "port is already allocated" or "address already in use" → something on your machine already uses that port (often a PostgreSQL installed on Windows, on 5432). Change the matching `*_PORT` in `.env`, for example `POSTGRES_PORT=5433`, then `docker compose up -d`. Containers still reach each other on the normal ports (`postgres:5432`); only your machine's side changes.
+- Containers restart, show `(unhealthy)`, or exit with code 137 → Docker is out of memory. The stack needs about 4 GB. Give Docker more memory in `%USERPROFILE%\.wslconfig` (then `wsl --shutdown`), or lower `SPRING_MEM_LIMIT` in `.env` (`384m` works on a 7.6 GB laptop).
+- The gateway answers `503 Service Unavailable` right after start-up → it has not yet fetched the service list from Eureka (it refreshes about every 30 seconds). Wait half a minute and try again.
 
 ## 2. Pick something to work on
 

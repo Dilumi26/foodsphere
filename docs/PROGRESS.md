@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 ---
 
@@ -105,6 +105,20 @@ Problems we already solved once; the fixes are built into the plan.
 | Kafka with ZooKeeper had to be migrated later | Kafka in **KRaft mode** from day one |
 | Spring Boot 3.3 went out of support during the project | Start on the current major version (Spring Boot 4, Java 25) |
 
+**Met in FoodSphere Phase 1:**
+
+| Problem | Fix |
+|---|---|
+| Spring Cloud Gateway 5 renamed its starter; the old one no longer works | Use `spring-cloud-starter-gateway-server-webflux`; routes live under `spring.cloud.gateway.server.webflux` |
+| Spring Boot 4 renamed things: `spring-boot-starter-web` and the `HealthEndpoint` package | Use `spring-boot-starter-webmvc`; import `HealthEndpoint` from `org.springframework.boot.health.actuate.endpoint` |
+| The Temurin JRE images have no `curl` or `wget`, so the Docker healthcheck could not run | The runtime stage of `services/Dockerfile` installs `curl` |
+| Kafka's healthcheck timed out while eleven services started at once | Kafka healthcheck timeout raised to 15 s |
+| A PostgreSQL installed on Windows already held port 5432, so the container could not start | Every host port is a variable in `.env` (`POSTGRES_PORT=5433`); containers still use `postgres:5432` |
+| The gateway returned 503 for a few seconds after start-up | Normal: its copy of the Eureka list refreshes about every 30 s. Wait, then retry |
+| A 7.6 GB laptop could not run the stack with the default memory limits | `SPRING_MEM_LIMIT=384m` in `.env`; the full stack uses about 4 GB |
+
+All of these are also in CONTRIBUTING "Common problems" where they affect setup.
+
 ---
 
 ## 4. Roadmap (Phases 0–8)
@@ -145,7 +159,10 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 - [x] **1.7 CI** — 👤 Ridmal: GitHub Actions — JDK 25, `chmod +x mvnw`, `./mvnw -B -ntp verify`, `docker compose config --quiet`; badge in README; required checks added to branch protection.
 - [x] **1.8 First full run** — 👥 Both: `docker compose up -d`; all containers healthy; services in Eureka; a request through the gateway reaches a service.
 - *Done when:* the full stack runs on **both** laptops and CI is green.
-- **Documents (Phase 1):** README run instructions; command cheat sheet; lessons learned added here.
+- **Documents (Phase 1):**
+  - [x] README run instructions — [README](../README.md#run-it-locally)
+  - [x] Command cheat sheet — [§6](#6-command-cheat-sheet)
+  - [x] Lessons learned — [§3](#3-lessons-carried-over-from-shopsphere), plus new entries in CONTRIBUTING "Common problems"
 
 ### Phase 2 — Accounts ⬜
 
@@ -247,6 +264,10 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | `docker compose logs -f delivery-service` | Follow one service's logs |
 | `docker compose down` | Stop (keeps data) |
 | `docker compose down -v` | Stop and **delete data** |
+| `docker compose pull --ignore-buildable` | Download the infrastructure images only (repeat if a slow connection breaks it) |
+| `docker compose exec postgres psql -U postgres` | Open a SQL prompt in the Postgres container |
+| `docker compose cp infrastructure/postgres/test-isolation.sh postgres:/tmp/` then `docker compose exec postgres bash /tmp/test-isolation.sh` | Check that each service's login reaches only its own database |
+| `docker stats --no-stream` | Memory and CPU used by each container |
 
 ---
 
@@ -267,3 +288,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-16 | 1.5 done: one multi-stage `services/Dockerfile` for all eleven Spring services (build argument `SERVICE`; copies every module's `pom.xml`; shared `maven-repo` cache mount with `sharing=locked`; JRE runtime as a non-root user, heap = 75% of the container limit) and `ai-service/Dockerfile` (Python 3.12 slim, venv). Compose runs all 12 with anchors (`x-spring-service`, `x-spring-env`), Actuator healthchecks and `depends_on: discovery-service: service_healthy`. The Temurin images have no curl or wget, so the runtime stage installs curl for the healthcheck. Kafka's healthcheck timeout raised to 15s: it starts a JVM and timed out while eleven services started at once. Verified: all 19 containers healthy, ten services registered in Eureka, `/api/v1/users/me` through the gateway reaches user-service. |
 | 2026-12-16 | 1.1 done: both laptops have JDK 25 (`java -version` shows 25), Docker Desktop with its disk image on D:, Node 22 and Python 3.12+ (results on #6). Ridmal's `~/.m2` moved to D: (C: low on space). Dilumi's WSL memory (5 GB) to be raised before the first full run (1.8). |
 | 2026-12-17 | 1.8 done, Phase 1 complete: the full stack runs on both laptops (Ridmal: #24; Dilumi: 7.6 GB laptop, Docker 5.8 GB, `SPRING_MEM_LIMIT=384m`). All 19 containers healthy; 10 services UP in Eureka; every gateway route returns the service's own 404 (ai-service too); database isolation test passes inside Compose. Measured memory: about 4.0 GB in total (Spring services about 200 MB each, Elasticsearch 0.8 GB, Kafka 0.45 GB). Met: a PostgreSQL installed on Windows held port 5432, so the container could not start: set `POSTGRES_PORT=5433` in `.env`. Right after start-up the gateway returned 503 for a few seconds until its copy of the Eureka list refreshed. |
+| 2026-12-18 | Phase 1 documents done: README "Run it locally" section (commands, URLs to check, the 503 right after start-up) and Phase 1 status; Phase 1 problems added to §3 (Gateway 5 and Spring Boot 4 renames, no curl in Temurin images, Kafka healthcheck timeout, port 5432 in use, low memory); four new entries in CONTRIBUTING "Common problems"; cheat sheet extended (image pull, psql, database isolation test, `docker stats`). |
