@@ -21,7 +21,20 @@
 
 ## 1. Project overview
 
-**FoodSphere** is an AI-assisted food delivery platform for Sri Lanka: customers order from nearby restaurants, restaurants manage menus and orders, and drivers deliver while customers track them live. Requirements are in the [SRS](SRS.md), structure in [architecture.md](architecture.md), decisions in the [ADRs](adr/README.md).
+**FoodSphere** is an **AI-powered** food delivery platform for Sri Lanka: customers order from nearby restaurants, restaurants manage menus and orders, and drivers deliver while customers track them live. Requirements are in the [SRS](SRS.md), structure in [architecture.md](architecture.md), decisions in the [ADRs](adr/README.md).
+
+**What makes it different** ([ADR 0012](adr/0012-ai-first-platform.md)): six core AI features, built from Phase 3 on:
+
+| # | AI feature | SRS | Phase | Owner |
+|---|---|---|---|---|
+| 1 | AI ordering assistant (plain language and Singlish → proposed cart) | FR-AI-07, 08 | 6 | 👤 Ridmal |
+| 2 | Menu digitiser (photo of a paper menu → draft menu) | FR-AI-09 | 3 | 👤 Dilumi |
+| 3 | Smart food tags + food profile | FR-AI-10, 11 | 3 | 👤 Dilumi (tags), 👤 Ridmal (profile) |
+| 4 | Smart ETA (machine learning, rain and rush hour) | FR-AI-05 | 7 | 👤 Ridmal |
+| 5 | Review insights (sentiment, summaries, top complaints) | FR-AI-04 | 7 | 👥 Both |
+| 6 | Smart recommendations (history, profile, time, weather) | FR-AI-03 | 7 | 👤 Dilumi |
+
+Supporting: help chatbot (FR-AI-01, 👤 Dilumi), semantic search (FR-AI-02, FR-SRC-06, 👤 Ridmal), simulator for training data (FR-AI-12, 👤 Ridmal), AI usage and evaluation dashboard (FR-AI-13, 👥 Both).
 
 | Service | Port | Store |
 |---|---:|---|
@@ -48,11 +61,11 @@
 | **0** | Documents, repository, workflow | ✅ Done |
 | **1** | Foundation: Maven, Eureka, gateway, service skeletons, Docker Compose, database per service, CI | ✅ Done |
 | **2** | Accounts: four roles, JWT, refresh tokens, approvals | ⬜ |
-| **3** | Restaurants, menus, location search, cart | ⬜ |
+| **3** | Restaurants, menus, location search, cart; 🤖 AI foundation, menu digitiser, food tags and profile, semantic search | ⬜ |
 | **4** | Orders + payments: Saga, PayHere, cash on delivery, refunds | ⬜ |
-| **5** | ⭐ Delivery: driver location, nearest-driver dispatch, live tracking | ⬜ |
-| **6** | Frontend: customer app, restaurant dashboard, driver app, admin | ⬜ |
-| **7** | Reviews, notifications, AI (chatbot, semantic search) | ⬜ |
+| **5** | ⭐ Delivery: driver location, nearest-driver dispatch, live tracking; 🤖 delivery simulator | ⬜ |
+| **6** | Frontend: customer app, restaurant dashboard, driver app, admin; 🤖 AI ordering assistant | ⬜ |
+| **7** | Reviews, notifications; 🤖 smart ETA, review insights, recommendations, help chatbot | ⬜ |
 | **8** | Production: observability, resilience, Kubernetes, cloud, load tests | ⬜ |
 
 ### Team & ownership
@@ -68,19 +81,20 @@ Every task is tagged **👤 Ridmal**, **👤 Dilumi** or **👥 Both** (pair-pro
 1. **By service, not by layer:** each person owns services end to end (entity → API → tests → Docker → docs), and both of us do backend *and* frontend.
 2. **The other person reviews every pull request:** reviewing is how we learn the parts we didn't build.
 3. **Swap areas:** whoever led an area in ShopSphere or an earlier phase does something different next.
-4. **Pair-program the hard shared parts:** gateway JWT, event formats, the order Saga, dispatch.
+4. **Pair-program the hard shared parts:** gateway JWT, event formats, the AI foundation (LLM client, fake LLM, evaluation runner), the order Saga, dispatch.
 5. **The builder writes the docs** for their feature and explains it at the weekly sync.
+6. **Both of us build AI:** each builds at least one LLM feature, one agent or tool-calling feature, one embeddings feature and one machine-learning model ([ADR 0012](adr/0012-ai-first-platform.md)).
 
 | Phase | Ridmal | Dilumi | Both |
 |---|---|---|---|
 | 0 Documents | Add starter documents | Create repo, branch protection, project board | Review SRS, answer open questions → v0.2 |
 | 1 Foundation | Maven parent + wrapper, Docker Compose + infrastructure, CI | Discovery + gateway, service skeletons, Postgres init (database per service) | First full run |
 | 2 Accounts | Register/login, BCrypt, JWT, refresh tokens | Roles, restaurant/driver applications + approval, addresses, Flyway, error handler, tests | Gateway JWT validation |
-| 3 Shopping | cart-service (Redis), image storage | restaurant-service (MongoDB), search-service (geo + text) | `restaurant-events` format |
+| 3 Shopping | cart-service (Redis), image storage; 🤖 semantic search (embeddings), food profile | restaurant-service (MongoDB), search-service (geo + text); 🤖 menu digitiser, smart food tags | `restaurant-events` format; 🤖 AI foundation, LLM provider ADR |
 | 4 Orders | payment-service (PayHere, cash on delivery, refunds) | order-service state machine and rules | Saga, outbox, timeouts |
-| 5 Delivery ⭐ | Driver location, Redis GEO, nearest-driver dispatch, offers | WebSocket live tracking, delivery fee, ETA | Dispatch ↔ Saga integration, load test |
-| 6 Frontend | Restaurant dashboard, driver app | Customer app (browse, cart, checkout, tracking) | Auth pages, admin panel |
-| 7 Extras | review-service, notification-service | ai-service (RAG chatbot, semantic search) | Event catalogue |
+| 5 Delivery ⭐ | Driver location, Redis GEO, nearest-driver dispatch, offers; 🤖 delivery simulator | WebSocket live tracking, delivery fee, ETA (formula) | Dispatch ↔ Saga integration, load test |
+| 6 Frontend | Restaurant dashboard, driver app; 🤖 AI ordering assistant (agent + chat UI) | Customer app (browse, cart, checkout, tracking) | Auth pages, admin panel |
+| 7 Extras | review-service, notification-service; 🤖 smart ETA model | 🤖 recommendations, RAG help chatbot | Event catalogue; 🤖 review insights, AI usage and evaluation dashboard |
 | 8 Production | Kubernetes, Helm, deployment | Prometheus, Grafana, Zipkin, logs | Resilience, k6 load tests, runbook |
 
 ---
@@ -185,8 +199,15 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 - [ ] `restaurant-events` (FR-RST-10) — 👥 Both
 - [ ] search-service: index from events; restaurants delivering to a location; filters; keyword search (FR-SRC-01…04) — 👤 Dilumi
 - [ ] cart-service: single-restaurant cart, options, guest merge, expiry (FR-CRT-01…04) — 👤 Ridmal
-- **Documents (Phase 3):** data model (restaurants, menus, cart keys) · event catalogue started — `docs/events.md`
-- *Done when:* an approved restaurant publishes a menu; a customer finds it by location and builds a cart.
+- **🤖 AI (Phase 3)**
+  - [ ] **First:** ADR on the LLM provider and models (SRS Q7) — 👥 Both
+  - [ ] AI foundation in ai-service: one LLM client module (provider behind configuration), usage and cost logging per feature, daily cost cap and per-user rate limit (NFR-AI-03), fake LLM for tests and CI (NFR-AI-02), evaluation runner (NFR-AI-01) — 👥 Both
+  - [ ] Menu digitiser: upload a menu photo or PDF → background job → draft menu with uncertain items highlighted; the owner confirms and restaurant-service publishes; photo deleted afterwards (FR-AI-09, BR-16) + evaluation set of 30 menus — 👤 Dilumi
+  - [ ] Smart food tags from `restaurant-events`: suggestions sent back to restaurant-service as "AI-suggested" until the owner confirms; allergy notice (FR-AI-10, BR-16, BR-17) + evaluation set — 👤 Dilumi
+  - [ ] Food profile: `FoodProfile` in user-service; search and menus hide or mark conflicting items (FR-AI-11) — 👤 Ridmal
+  - [ ] Menu embeddings in pgvector and semantic dish search (FR-AI-02, FR-SRC-06) + evaluation set — 👤 Ridmal
+- **Documents (Phase 3):** data model (restaurants, menus, cart keys) · event catalogue started — `docs/events.md` · **AI design note** — `docs/ai.md` (prompts, evaluation targets, cost limits, safety rules, preventing invented answers) 👥 Both
+- *Done when:* an approved restaurant publishes a menu, possibly created from a photo; dishes carry confirmed food tags; a customer finds it by location, by keyword or by meaning, sees only dishes that fit their food profile, and builds a cart. CI uses the fake LLM.
 
 ### Phase 4 — Orders and payments ⬜
 
@@ -202,7 +223,8 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 - [ ] Nearest-driver dispatch with offers, 30 s timeout, widening radius, failure path (FR-DLV-03, 04, 10; BR-06) — 👤 Ridmal
 - [ ] Delivery status updates (FR-DLV-05) and delivery code (FR-DLV-09, Could) — 👥 Both
 - [ ] WebSocket/STOMP live tracking with per-order authorisation (FR-DLV-06, BR-11) — 👤 Dilumi
-- [ ] Delivery fee and ETA (FR-DLV-07, 08) — 👤 Dilumi
+- [ ] Delivery fee and ETA by formula (FR-DLV-07, 08) — 👤 Dilumi
+- [ ] 🤖 Delivery and order simulator: realistic deliveries and orders for Kandy and Colombo (distance, preparation time, rain, rush hours, driver supply), marked as simulated (FR-AI-12) — 👤 Ridmal
 - [ ] Integrate dispatch with the order Saga; k6 test of dispatch and tracking (NFR-PERF-03/04) — 👥 Both
 - **Documents (Phase 5):** dispatch design (algorithm, timeouts, failure cases) — `docs/dispatch.md` · ADR: map and distance provider
 - *Done when:* an accepted order gets the nearest driver, the customer watches the driver move, and delivery completes the order.
@@ -214,16 +236,24 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 - [ ] Restaurant dashboard: incoming orders with sound alert, menu editor, hours, earnings — 👤 Ridmal
 - [ ] Driver app (mobile-first): online toggle, offer countdown, status buttons, earnings — 👤 Ridmal
 - [ ] Auth pages and admin panel (approvals, fees, disputes, metrics) — 👥 Both
+- [ ] 🤖 **AI ordering assistant:** an agent in ai-service that calls the search, menu and cart APIs as the signed-in customer, uses the food profile, asks when unclear, proposes a cart with reasons; streamed chat UI in the customer app; never orders or pays (FR-AI-07, 08; BR-14, 15; NFR-AI-04, 08) + evaluation set including Singlish and prompt-injection cases — 👤 Ridmal
+- [ ] 🤖 Screens for the menu digitiser and tag review in the restaurant dashboard — 👤 Dilumi · food profile settings in the customer app — 👤 Ridmal
 - **Documents (Phase 6):** wireframes and page flows · user guide · CHANGELOG v0.1 (MVP) · README screenshots
-- *Done when:* the full order → dispatch → tracking → delivery flow works in the browser for all four roles.
+- *Done when:* the full order → dispatch → tracking → delivery flow works in the browser for all four roles, and a customer can order through the AI assistant (UC-05) with normal search as the fallback.
 
 ### Phase 7 — Reviews, notifications, AI ⬜
 
 - [ ] review-service (FR-REV-01…05) — 👤 Ridmal
 - [ ] notification-service: email templates, web push (FR-NOT-01…05) — 👤 Ridmal
-- [ ] ai-service: RAG help chatbot (FR-AI-01), menu embeddings + semantic search (FR-AI-02, FR-SRC-06) — 👤 Dilumi
-- [ ] *(Could)* recommendations (FR-AI-03) — 👤 Dilumi
-- **Documents (Phase 7):** AI design note (provider, prompts, cost limits, preventing invented answers) · ADR: LLM provider · event catalogue completed · CHANGELOG v1.0
+- **🤖 AI (Phase 7)**
+  - [ ] **Smart ETA:** train on simulated deliveries with weather; show a time range and the reason for delays; replaces the formula only if its MAE is lower (FR-AI-05, BR-18, NFR-AI-06) + ADR on the ETA model and weather data — 👤 Ridmal
+  - [ ] **Smart recommendations:** from history, food profile, time of day and weather, with reasons and an off switch (FR-AI-03, BR-18) — 👤 Dilumi
+  - [ ] **Review insights:** sentiment per review, summary for customers, weekly top complaints for owners (FR-AI-04) — 👥 Both (Ridmal: review-events and screens; Dilumi: ai-service)
+  - [ ] **Help chatbot:** RAG over FoodSphere's policies, citing sources, with tools for "where is my order?" and refund status (FR-AI-01) — 👤 Dilumi
+  - [ ] AI usage, cost and evaluation dashboard in the admin panel (FR-AI-13) — 👥 Both
+  - [ ] *(Could)* demand forecast (FR-AI-06), fake-order risk score (FR-AI-14), voice ordering (FR-AI-15) — unassigned
+- **Documents (Phase 7):** model card for the ETA and recommendation models (data, features, scores, limits; simulated data stated) · AI evaluation report · event catalogue completed · CHANGELOG v1.0
+- *Done when:* the six core AI features work end to end, each meets its evaluation target, and switching the AI off (cost cap or ai-service stopped) leaves ordering working.
 
 ### Phase 8 — Production ⬜
 
@@ -289,3 +319,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-16 | 1.1 done: both laptops have JDK 25 (`java -version` shows 25), Docker Desktop with its disk image on D:, Node 22 and Python 3.12+ (results on #6). Ridmal's `~/.m2` moved to D: (C: low on space). Dilumi's WSL memory (5 GB) to be raised before the first full run (1.8). |
 | 2026-12-17 | 1.8 done, Phase 1 complete: the full stack runs on both laptops (Ridmal: #24; Dilumi: 7.6 GB laptop, Docker 5.8 GB, `SPRING_MEM_LIMIT=384m`). All 19 containers healthy; 10 services UP in Eureka; every gateway route returns the service's own 404 (ai-service too); database isolation test passes inside Compose. Measured memory: about 4.0 GB in total (Spring services about 200 MB each, Elasticsearch 0.8 GB, Kafka 0.45 GB). Met: a PostgreSQL installed on Windows held port 5432, so the container could not start: set `POSTGRES_PORT=5433` in `.env`. Right after start-up the gateway returned 503 for a few seconds until its copy of the Eureka list refreshed. |
 | 2026-12-18 | Phase 1 documents done: README "Run it locally" section (commands, URLs to check, the 503 right after start-up) and Phase 1 status; Phase 1 problems added to §3 (Gateway 5 and Spring Boot 4 renames, no curl in Temurin images, Kafka healthcheck timeout, port 5432 in use, low memory); four new entries in CONTRIBUTING "Common problems"; cheat sheet extended (image pull, psql, database isolation test, `docker stats`). |
+| 2026-12-18 | AI-first scope ([ADR 0012](adr/0012-ai-first-platform.md), SRS v0.3): six core AI features (ordering assistant, menu digitiser, food tags and profile, smart ETA, review insights, recommendations), AI rules BR-14 to BR-18 and AI quality, cost and safety requirements NFR-AI-01 to 08. AI moved earlier: AI foundation, digitiser, tags, profile and semantic search in Phase 3; simulator in Phase 5; assistant in Phase 6; ETA, insights, recommendations and chatbot in Phase 7. Rule 6 added: both of us build AI. Semantic search moved from Dilumi to Ridmal. |
