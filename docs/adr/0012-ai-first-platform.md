@@ -33,7 +33,7 @@ The help chatbot (FR-AI-01) and semantic search (FR-AI-02, FR-SRC-06) stay. How 
 - **Simulated data** for machine learning (FR-AI-12): a simulator generates deliveries and orders for Kandy and Colombo. A model replaces a simple method only if it is measurably better (NFR-AI-06).
 - **Graceful fallback** (NFR-AI-05): if AI fails or the cost cap is reached, customers use normal search and menus, and the ETA falls back to the formula.
 - **Privacy** (NFR-AI-07): no names, phone numbers, emails or exact addresses are sent to the LLM provider.
-- **AI starts in Phase 3**, not Phase 7: menu digitiser, food tags, food profile and semantic search in Phase 3; the simulator in Phase 5; the assistant in Phase 6; smart ETA, review insights and recommendations in Phase 7.
+- **AI starts in Phase 3**, not Phase 7: menu digitiser, food tags and semantic search in Phase 3; the simulator in Phase 5; the assistant and food profile in Phase 6; smart ETA, review insights and recommendations in Phase 7.
 - **Both developers build AI**: each builds at least one LLM feature, one agent or tool-calling feature, one embeddings feature and one machine-learning model (PROGRESS.md).
 
 ## Consequences
