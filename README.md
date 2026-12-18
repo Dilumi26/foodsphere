@@ -4,7 +4,7 @@
 
 FoodSphere is an AI-assisted **food delivery platform** for Sri Lanka. Customers order from nearby restaurants and track their driver live on a map; restaurants manage menus and incoming orders; drivers receive delivery offers and deliver them; admins approve partners and keep the platform running.
 
-> **Status:** Phase 1 — foundation (Maven build, Docker Compose infrastructure, database per service, CI) in progress. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** Phase 1 (foundation) done: all twelve service skeletons, the gateway, Eureka and the data stores run together in Docker Compose, and CI builds and tests every pull request. Next: Phase 2, accounts and sign-in. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Highlights
 
@@ -47,6 +47,32 @@ Details: [docs/architecture.md](docs/architecture.md).
 | review-service | 8089 | Restaurant and driver reviews | PostgreSQL |
 | ai-service | 8090 | Help chatbot, semantic search (Python, FastAPI) | PostgreSQL + pgvector |
 | frontend | 3000 | Customer app, restaurant dashboard, driver app, admin panel (Next.js) | — |
+
+## Run it locally
+
+You need JDK 25 and Docker Desktop. Give Docker at least 6 GB of memory: the whole stack uses about 4 GB.
+
+```bash
+git clone https://github.com/Dilumi26/foodsphere.git
+cd foodsphere
+cp .env.example .env            # Windows: copy .env.example .env
+./mvnw clean verify             # Windows: .\mvnw.cmd clean verify
+docker compose up -d --build    # the first run builds all 12 service images (several minutes)
+docker compose ps               # wait until all 19 containers show (healthy)
+```
+
+Then check that it works:
+
+| What | Where |
+|---|---|
+| Eureka dashboard (ten services listed as UP) | http://localhost:8761 |
+| API through the gateway | http://localhost:8080, e.g. `curl http://localhost:8080/api/v1/users/me` (a 404 from user-service means the route works) |
+| Zipkin (tracing) | http://localhost:9411 |
+| Mailpit (test email inbox) | http://localhost:8025 |
+
+Right after start-up the gateway can answer 503 for up to about 30 seconds, until it learns from Eureka where the services are. Stop with `docker compose down` (keeps data) or `docker compose down -v` (deletes data).
+
+If a port is already in use, your laptop is short of memory, or a download fails, see **Common problems** in the [contributing guide](CONTRIBUTING.md#1-set-up-your-machine).
 
 ## Tech stack
 
