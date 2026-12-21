@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-21
 
 ---
 
@@ -218,6 +218,7 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 
 user-service owner: 👤 Dilumi.
 
+- [x] **Agree the interfaces** (data model, API paths, token contents, error format, open questions) — [agreements/phase-2-accounts.md](agreements/phase-2-accounts.md) — 👥 Both
 - [ ] **First:** `User`, `Role`, `Address`, `DriverProfile` entities; **Flyway** migrations — 👤 Dilumi
 - [ ] JWT service: create and check access tokens (user id, role, 15-minute expiry, secret from the environment) with unit tests; can start before the entities (NFR-SEC-02, 06) — 👤 Ridmal
 - [ ] Register customer, BCrypt, duplicate checks (FR-USR-01, 04, 05) — 👤 Ridmal
@@ -387,3 +388,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-18 | Phase 1 documents done: README "Run it locally" section (commands, URLs to check, the 503 right after start-up) and Phase 1 status; Phase 1 problems added to §3 (Gateway 5 and Spring Boot 4 renames, no curl in Temurin images, Kafka healthcheck timeout, port 5432 in use, low memory); four new entries in CONTRIBUTING "Common problems"; cheat sheet extended (image pull, psql, database isolation test, `docker stats`). |
 | 2026-12-18 | AI-first scope ([ADR 0012](adr/0012-ai-first-platform.md), SRS v0.3): six core AI features (ordering assistant, menu digitiser, food tags and profile, smart ETA, review insights, recommendations), AI rules BR-14 to BR-18 and AI quality, cost and safety requirements NFR-AI-01 to 08. AI moved earlier: AI foundation, digitiser, tags and semantic search in Phase 3; simulator in Phase 5; assistant and food profile in Phase 6; ETA, insights, recommendations and chatbot in Phase 7. Rule 6 added: both of us build AI. Semantic search moved from Dilumi to Ridmal. |
 | 2026-12-18 | New work split so both of us learn the whole full-stack system: rules 7–11 in §2 (each of us builds every technology, one owner per service, interfaces agreed first, no waiting, workload check per phase); service owners (Ridmal: restaurant, cart, order, delivery, review; Dilumi: user, search, payment, notification, ai); Phase 2–8 tasks re-assigned; coverage table. Requirements that had no task now have owners (FR-USR-11, 13; FR-CRT-05; FR-PAY-07; FR-ADM-02…05; NFR-PRV-02, 03; NFR-MNT-02; NFR-ACC-01; NFR-LOC-01, 02; demo data; frontend tests; backups). Food profile (FR-AI-11) moved to Phase 6, Dilumi, to keep Phase 3 balanced. |
+| 2026-12-21 | Phase 2 started: interfaces agreed in [agreements/phase-2-accounts.md](agreements/phase-2-accounts.md): `users`, `addresses`, `driver_profiles`, `applications`, `refresh_tokens` and `password_reset_tokens` tables; auth, user and admin endpoints with owners; access token (HS256, 15 minutes, claims `sub`, `role`, `status`, no personal data); API-03 error codes. Decisions: one role per account; refresh token in the response body until Phase 6, 7-day lifetime, rotated with reuse detection; shared security module from Phase 3; Phase 2 approves owner accounts, Phase 3 approves restaurants; sign-in limited to 5 attempts per minute per IP and per email; no `user-events` until Phase 5. |
