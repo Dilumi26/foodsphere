@@ -18,8 +18,9 @@ An ADR records one significant decision: the situation, what was decided, and th
 | [0010](0010-documentation-as-code.md) | Keep documentation as Markdown in the repository | Accepted | 2026-11-29 |
 | [0011](0011-redis-geo-and-websocket-tracking.md) | Redis GEO for driver positions and WebSocket (STOMP) for live tracking | Accepted | 2026-11-29 |
 | [0012](0012-ai-first-platform.md) | Make FoodSphere an AI-first food delivery platform | Accepted | 2026-12-18 |
+| [0013](0013-jwt-and-refresh-tokens.md) | JWT access tokens (HS256, 15 minutes) and rotating refresh tokens | Accepted | 2026-12-21 |
 
-**Planned** (written when the decision is made): JWT and refresh-token approach (Phase 2) · image storage (Phase 3) · LLM provider and models (start of Phase 3, SRS Q7) · Saga orchestration vs choreography and the outbox implementation (Phase 4) · map and distance provider (Phase 5, SRS Q5) · ETA model and weather data source (Phase 7).
+**Planned** (written when the decision is made): image storage (Phase 3) · LLM provider and models (start of Phase 3, SRS Q7) · Saga orchestration vs choreography and the outbox implementation (Phase 4) · map and distance provider (Phase 5, SRS Q5) · ETA model and weather data source (Phase 7).
 
 ## Status values
 
