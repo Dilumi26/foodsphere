@@ -241,6 +241,16 @@ services:
     environment:
       <<: *spring-env
       SERVER_PORT: 8081
+      # Inside Docker, services reach PostgreSQL as postgres:5432 (5433 is only the laptop's door).
+      DB_URL: jdbc:postgresql://postgres:5432/users_db
+      DB_USERNAME: user_service
+      DB_PASSWORD: ${USERS_DB_PASSWORD:?set USERS_DB_PASSWORD in .env}
+    # Replaces depends_on from x-spring-service, so discovery-service is listed again.
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8081:8081"
 

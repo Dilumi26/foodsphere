@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ---
 
@@ -219,7 +219,7 @@ Rebuild the foundation ourselves, using ShopSphere as a reference, so we both un
 user-service owner: 👤 Dilumi.
 
 - [x] **Agree the interfaces** (data model, API paths, token contents, error format, open questions) — [agreements/phase-2-accounts.md](agreements/phase-2-accounts.md) — 👥 Both
-- [ ] **First:** `User`, `Role`, `Address`, `DriverProfile` entities; **Flyway** migrations — 👤 Dilumi
+- [x] **First:** `User`, `Role`, `Address`, `DriverProfile` entities; **Flyway** migrations — 👤 Dilumi
 - [ ] JWT service: create and check access tokens (user id, role, 15-minute expiry, secret from the environment) with unit tests; can start before the entities (NFR-SEC-02, 06) — 👤 Ridmal
 - [ ] Register customer, BCrypt, duplicate checks (FR-USR-01, 04, 05) — 👤 Ridmal
 - [ ] Login → access token (FR-USR-06) — 👤 Ridmal
@@ -390,3 +390,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-18 | New work split so both of us learn the whole full-stack system: rules 7–11 in §2 (each of us builds every technology, one owner per service, interfaces agreed first, no waiting, workload check per phase); service owners (Ridmal: restaurant, cart, order, delivery, review; Dilumi: user, search, payment, notification, ai); Phase 2–8 tasks re-assigned; coverage table. Requirements that had no task now have owners (FR-USR-11, 13; FR-CRT-05; FR-PAY-07; FR-ADM-02…05; NFR-PRV-02, 03; NFR-MNT-02; NFR-ACC-01; NFR-LOC-01, 02; demo data; frontend tests; backups). Food profile (FR-AI-11) moved to Phase 6, Dilumi, to keep Phase 3 balanced. |
 | 2026-12-21 | Phase 2 started: interfaces agreed in [agreements/phase-2-accounts.md](agreements/phase-2-accounts.md): `users`, `addresses`, `driver_profiles`, `applications`, `refresh_tokens` and `password_reset_tokens` tables; auth, user and admin endpoints with owners; access token (HS256, 15 minutes, claims `sub`, `role`, `status`, no personal data); API-03 error codes. Decisions: one role per account; refresh token in the response body until Phase 6, 7-day lifetime, rotated with reuse detection; shared security module from Phase 3; Phase 2 approves owner accounts, Phase 3 approves restaurants; sign-in limited to 5 attempts per minute per IP and per email; no `user-events` until Phase 5. |
 | 2026-12-21 | Phase 2 issues #29–#43 created on the board, one per task, with owners. [ADR 0013](adr/0013-jwt-and-refresh-tokens.md) accepted (#31): HS256 access tokens from `JWT_SECRET`, 15 minutes, checked at the gateway and in each service; Spring Security's Nimbus JWT support for signing and checking; opaque refresh tokens stored as SHA-256 hashes, 7 days, rotated with reuse detection. RS256 recorded as the upgrade if a third party must verify tokens. |
+| 2026-12-22 | user-service connected to `users_db` (#30): Flyway `V1` creates the six tables from agreement §3, with check constraints and partial unique indexes (one default address, one pending application per user); JPA entities, five enums and repositories in the agreed packages; tests use Testcontainers PostgreSQL (`pgvector/pgvector:pg17`), so Docker must be running for `mvnw verify`; Compose passes the database settings and waits for PostgreSQL. Agreement §3 updated: `phone` and `password_hash` may be empty only for deleted accounts (#28, point 3). |

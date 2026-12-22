@@ -49,8 +49,8 @@ any ──user deletes account──► DELETED (personal data removed)
 |---|---|---|
 | `id` | `uuid` PK | |
 | `email` | `varchar(254)` | unique, not null |
-| `phone` | `varchar(16)` | unique, not null |
-| `password_hash` | `varchar(100)` | BCrypt (FR-USR-05); null only after deletion |
+| `phone` | `varchar(16)` | unique; not null unless `DELETED` (check constraint) |
+| `password_hash` | `varchar(100)` | BCrypt (FR-USR-05); not null unless `DELETED` (check constraint) |
 | `full_name` | `varchar(100)` | not null |
 | `role` | `varchar(20)` | enum from §2 |
 | `status` | `varchar(20)` | enum from §2 |
@@ -58,7 +58,7 @@ any ──user deletes account──► DELETED (personal data removed)
 | `deleted_at` | `timestamptz` | null unless deleted |
 | `version` | `bigint` | optimistic locking (`@Version`) |
 
-**Account deletion** (NFR-PRV-03): keep the row so that orders and reviews still point to a user id. Set `status = DELETED` and `deleted_at`, replace the email with `deleted-<id>@invalid` and the phone with `deleted-<first 8 characters of id>` (both stay unique), set the name to "Deleted user", clear the password, delete addresses, driver profile and tokens.
+**Account deletion** (NFR-PRV-03): keep the row so that orders and reviews still point to a user id. Set `status = DELETED` and `deleted_at`, replace the email with `deleted-<id>@invalid` (stays unique), clear the phone and the password, set the name to "Deleted user", delete addresses, driver profile and tokens. *(Changed in #30, agreed on #28: a shortened id could repeat and make a deletion fail, so the phone is cleared instead.)*
 
 ### `addresses` (FR-USR-09)
 
@@ -76,7 +76,7 @@ any ──user deletes account──► DELETED (personal data removed)
 | `is_default` | `boolean` | at most one default per user |
 | `created_at`, `updated_at` | `timestamptz` | |
 
-Maximum 10 addresses per user.
+Maximum 10 addresses per user. The database allows only one default address per user (partial unique index).
 
 ### `driver_profiles` (FR-USR-03)
 
@@ -104,6 +104,8 @@ One row each time a restaurant owner or driver applies.
 | `submitted_at`, `reviewed_at` | `timestamptz` | |
 
 Approving sets the application to `APPROVED` **and** the user to `ACTIVE` in one transaction.
+
+The database also enforces: a restaurant-owner application has a `restaurant_name`, a rejected one has a `reason`, and a user has at most one `PENDING` application (partial unique index).
 
 ### `refresh_tokens` (FR-USR-06, 07)
 
