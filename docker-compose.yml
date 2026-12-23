@@ -89,7 +89,7 @@ services:
   # MongoDB: restaurant-service (restaurants with nested menus).
   mongodb:
     <<: *defaults
-    image: mongo:8.0
+    image: mongo:9.0
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
