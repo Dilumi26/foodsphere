@@ -67,7 +67,8 @@ A branch without an issue number (`docs/fix-typo`) still works; the board just i
 - Summary in the **imperative mood**, ≤ 72 characters: `Add nearest-driver search`, not `added stuff`.
 - One logical change per commit.
 - Mention requirement IDs or issues: `Add delivery fee calculation (FR-DLV-07, #31)`.
-- Never commit secrets, `.env`, `target/`, `node_modules/`, model files or generated PDFs.
+- Never commit secrets, `.env`, `target/`, `node_modules/`, model files or generated PDFs. Committed a secret by mistake? See [SECURITY.md](SECURITY.md): rotate it first.
+- Found a security problem? Report it privately as [SECURITY.md](SECURITY.md) describes, never in a public issue.
 
 ## 5. Pull requests
 
