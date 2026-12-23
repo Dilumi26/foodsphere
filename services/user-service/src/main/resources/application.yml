@@ -1,6 +1,18 @@
 spring:
   application:
     name: user-service   # must match the gateway route: lb://user-service
+  # Defaults match .env.example, for running from the IDE against the Compose PostgreSQL.
+  # Docker Compose overrides all three. If your POSTGRES_PORT is not 5432, set DB_URL in your run settings.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/users_db}
+    username: ${DB_USERNAME:user_service}
+    password: ${DB_PASSWORD:users-local-dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables; Hibernate only checks they match
+    open-in-view: false
+  flyway:
+    enabled: true
 
 server:
   port: ${SERVER_PORT:8081}
