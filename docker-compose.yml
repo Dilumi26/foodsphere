@@ -245,6 +245,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/users_db
       DB_USERNAME: user_service
       DB_PASSWORD: ${USERS_DB_PASSWORD:?set USERS_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     # Replaces depends_on from x-spring-service, so discovery-service is listed again.
     depends_on:
       discovery-service:
