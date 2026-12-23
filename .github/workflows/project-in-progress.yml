@@ -22,7 +22,9 @@ permissions: {}   # GITHUB_TOKEN is not used; everything goes through PROJECT_TO
 
 jobs:
   move-to-in-progress:
-    if: github.ref_type == 'branch'
+    # Skip Dependabot's branches (dependabot/maven/...): runs it starts get no repository secrets,
+    # so PROJECT_TOKEN would be empty and the job would fail. They carry no issue number anyway.
+    if: github.ref_type == 'branch' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

@@ -37,7 +37,7 @@ FoodSphere is maintained by two people, so these are targets, not guarantees:
 |---|---|
 | We confirm we received your report | within 5 days |
 | We tell you whether we accept it and how serious it is | within 14 days |
-| We fix an accepted problem on `main` | critical or high: as soon as possible; others: in a following release |
+| We fix an accepted problem on `main` | critical or high: as soon as possible; others: in the normal order of work |
 
 We keep you updated in the private advisory, agree a disclosure date with you, and publish a GitHub Security Advisory once the fix is on `main`. We credit you in the advisory unless you ask us not to.
 
@@ -62,9 +62,17 @@ Test only against your own local copy (`docker compose up`). Do not test against
 
 ## How we keep FoodSphere secure
 
-- **Secrets** come only from environment variables (`.env` locally, a secret store in production). `.env` is in `.gitignore`, and services refuse to start without required secrets such as `JWT_SECRET` (SRS NFR-SEC-06).
+**In place now**
+- **Secrets** come only from environment variables, never from source code (SRS NFR-SEC-06). Locally they live in `.env`, which is in `.gitignore`; `.env.example` holds placeholders only.
 - **Dependencies** are checked weekly by [Dependabot](.github/dependabot.yml) for Maven, Python, Docker images and GitHub Actions; security updates arrive as pull requests straight away.
 - **Code changes** go through pull requests with a green CI build and a review by the other maintainer; nobody pushes straight to `main`.
-- **Passwords** are stored only as BCrypt hashes (FR-USR-05); access tokens live 15 minutes, and refresh tokens are stored hashed and can be revoked (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md)).
+
+**Planned (Phase 2, in progress)**
+- Services will refuse to start without required secrets such as `JWT_SECRET` ([#32](https://github.com/Dilumi26/foodsphere/issues/32)).
+- Passwords will be stored only as BCrypt hashes (FR-USR-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
+- Access tokens will live 15 minutes, and refresh tokens will be stored hashed and be revocable (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#35](https://github.com/Dilumi26/foodsphere/issues/35)).
+- Production secrets will move to a secret store with the Kubernetes deployment (Phase 8).
+
+We move each item up to "In place now" in the pull request that builds it.
 
 If you accidentally commit a secret, tell the maintainers at once: we rotate it first, then remove it from the history. Deleting it in a later commit is not enough.
