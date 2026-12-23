@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------------------------------------
 # Stage 1: install the dependencies into a virtual environment.
 # ---------------------------------------------------------------------------------------------
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /app
 
 RUN python -m venv /opt/venv
@@ -22,7 +22,7 @@ RUN --mount=type=cache,id=pip-cache,target=/root/.cache/pip \
 # ---------------------------------------------------------------------------------------------
 # Stage 2: runtime image with the virtual environment and the app code only.
 # ---------------------------------------------------------------------------------------------
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
