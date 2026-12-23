@@ -2,3 +2,8 @@
 eureka:
   client:
     enabled: false
+
+# A fixed key for tests only; it signs nothing outside the test JVM.
+foodsphere:
+  jwt:
+    secret: test-only-jwt-secret-0123456789abcdefghijklmnop

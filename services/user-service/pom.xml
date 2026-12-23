@@ -50,6 +50,13 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Access tokens (ADR 0013): Spring Security's JWT support, built on the Nimbus JOSE + JWT
+             library. Only the JWT part: the full security starter (login wall on every endpoint)
+             comes with role-based access. Version from the Spring Boot BOM. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

@@ -14,6 +14,15 @@ spring:
   flyway:
     enabled: true
 
+foodsphere:
+  jwt:
+    # No default on purpose: without JWT_SECRET (at least 32 bytes) the service refuses to start
+    # (ADR 0013, NFR-SEC-06). Compose passes it from .env; for the IDE, add it to your run settings.
+    secret: ${JWT_SECRET:}
+    issuer: foodsphere-user-service
+    access-token-ttl: 15m   # NFR-SEC-02
+    clock-skew: 30s         # tolerated clock difference between containers
+
 server:
   port: ${SERVER_PORT:8081}
 
