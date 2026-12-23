@@ -1,0 +1,78 @@
+# Security policy
+
+FoodSphere handles accounts, passwords, addresses, live locations and payments, so we take security reports seriously. Thank you for helping keep the project and its users safe.
+
+## Supported versions
+
+FoodSphere is in active development and has no releases yet. Only the latest code on `main` gets security fixes.
+
+| Version | Supported |
+|---|---|
+| `main` (latest) | Yes |
+| Older commits, forks | No |
+
+## Reporting a vulnerability
+
+**Please do not open a public issue, pull request or discussion for a security problem.** Public reports show the problem to everyone before it is fixed.
+
+Report it privately through GitHub instead:
+
+1. Open the repository's **Security** tab.
+2. Click **Report a vulnerability**.
+3. Fill in the form. Only the maintainers can see it.
+
+Please include:
+
+- the affected service or file (for example `user-service`, `api-gateway`, `docker-compose.yml`);
+- what an attacker could do, and what they need first (an account, a role, network access);
+- steps to reproduce, or a proof of concept;
+- the commit you tested (`git rev-parse HEAD`);
+- any fix you suggest.
+
+## What happens next
+
+FoodSphere is maintained by two people, so these are targets, not guarantees:
+
+| Step | Target |
+|---|---|
+| We confirm we received your report | within 5 days |
+| We tell you whether we accept it and how serious it is | within 14 days |
+| We fix an accepted problem on `main` | critical or high: as soon as possible; others: in the normal order of work |
+
+We keep you updated in the private advisory, agree a disclosure date with you, and publish a GitHub Security Advisory once the fix is on `main`. We credit you in the advisory unless you ask us not to.
+
+## Scope
+
+**In scope**
+- Code in this repository: the Spring Boot services, the API gateway, `ai-service`, the frontend (when added)
+- Authentication and authorization: JWTs, refresh tokens, roles ([ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md))
+- Docker, Docker Compose, Kubernetes and CI configuration in this repository
+- Secrets or personal data committed to the repository
+
+**Out of scope**
+- Vulnerabilities in third-party libraries or images: report them to their maintainers. Tell us too if FoodSphere uses the affected part.
+- The example passwords in `.env.example`: they are for local development only and must never be used anywhere else.
+- PayHere sandbox behaviour, and any service we do not run
+- Denial of service by flooding, spam, and social engineering of maintainers or contributors
+- Reports from automated scanners with no demonstrated impact
+
+## Safe testing
+
+Test only against your own local copy (`docker compose up`). Do not test against anyone else's deployment, do not access or change other people's data, and stop and report as soon as you find a problem. If you follow this policy in good faith, we will not take action against you.
+
+## How we keep FoodSphere secure
+
+**In place now**
+- **Secrets** come only from environment variables, never from source code (SRS NFR-SEC-06). Locally they live in `.env`, which is in `.gitignore`; `.env.example` holds placeholders only.
+- **Dependencies** are checked weekly by [Dependabot](.github/dependabot.yml) for Maven, Python, Docker images and GitHub Actions; security updates arrive as pull requests straight away.
+- **Code changes** go through pull requests with a green CI build and a review by the other maintainer; nobody pushes straight to `main`.
+
+**Planned (Phase 2, in progress)**
+- Services will refuse to start without required secrets such as `JWT_SECRET` ([#32](https://github.com/Dilumi26/foodsphere/issues/32)).
+- Passwords will be stored only as BCrypt hashes (FR-USR-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
+- Access tokens will live 15 minutes, and refresh tokens will be stored hashed and be revocable (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#35](https://github.com/Dilumi26/foodsphere/issues/35)).
+- Production secrets will move to a secret store with the Kubernetes deployment (Phase 8).
+
+We move each item up to "In place now" in the pull request that builds it.
+
+If you accidentally commit a secret, tell the maintainers at once: we rotate it first, then remove it from the history. Deleting it in a later commit is not enough.
