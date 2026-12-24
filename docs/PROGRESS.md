@@ -221,13 +221,13 @@ user-service owner: 👤 Dilumi.
 - [x] **Agree the interfaces** (data model, API paths, token contents, error format, open questions) — [agreements/phase-2-accounts.md](agreements/phase-2-accounts.md) — 👥 Both
 - [x] **First:** `User`, `Role`, `Address`, `DriverProfile` entities; **Flyway** migrations — 👤 Dilumi
 - [x] JWT service: create and check access tokens (user id, role, 15-minute expiry, secret from the environment) with unit tests; can start before the entities (NFR-SEC-02, 06) — 👤 Ridmal
-- [ ] Register customer, BCrypt, duplicate checks (FR-USR-01, 04, 05) — 👤 Ridmal
+- [x] Register customer, BCrypt, duplicate checks (FR-USR-01, 04, 05) — 👤 Ridmal
 - [ ] Login → access token (FR-USR-06) — 👤 Ridmal
 - [ ] Refresh tokens (stored hashed, replaced on each refresh), sign-out revokes them (FR-USR-06, 07; NFR-SEC-02) — 👤 Dilumi
 - [ ] Password reset by email link (FR-USR-11) — 👤 Dilumi
 - [ ] Restaurant-owner and driver applications; admin approves or rejects with a reason (FR-USR-02, 03, FR-ADM-01) — 👤 Ridmal
 - [ ] Role-based access (FR-USR-08); profile and addresses (FR-USR-09, 10) — 👤 Dilumi
-- [ ] Global error handler with the API-03 error format — 👤 Dilumi
+- [ ] Global error handler with the API-03 error format — 👤 Dilumi (started in #33: `ApiError`, `ApiException`, `VALIDATION_FAILED`; add the other codes)
 - [ ] Admin suspends and reactivates accounts (FR-USR-13); account deletion (NFR-PRV-03) — 👤 Dilumi
 - [ ] JWT validation at the gateway; rate-limited sign-in (NFR-SEC-04) — 👥 Both
 - [ ] JaCoCo coverage report and 70% check on business logic in CI (NFR-MNT-02) — 👤 Ridmal
@@ -392,3 +392,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-21 | Phase 2 issues #29–#43 created on the board, one per task, with owners. [ADR 0013](adr/0013-jwt-and-refresh-tokens.md) accepted (#31): HS256 access tokens from `JWT_SECRET`, 15 minutes, checked at the gateway and in each service; Spring Security's Nimbus JWT support for signing and checking; opaque refresh tokens stored as SHA-256 hashes, 7 days, rotated with reuse detection. RS256 recorded as the upgrade if a third party must verify tokens. |
 | 2026-12-22 | user-service connected to `users_db` (#30): Flyway `V1` creates the six tables from agreement §3, with check constraints and partial unique indexes (one default address, one pending application per user); JPA entities, five enums and repositories in the agreed packages; tests use Testcontainers PostgreSQL (`pgvector/pgvector:pg17`), so Docker must be running for `mvnw verify`; Compose passes the database settings and waits for PostgreSQL. Agreement §3 updated: `phone` and `password_hash` may be empty only for deleted accounts (#28, point 3). |
 | 2026-12-23 | JWT service in user-service (#32): `JwtService` creates HS256 access tokens with exactly the agreed claims (`iss`, `sub`, `role`, `status`, `iat`, `exp`, `jti`), 15 minutes, and checks them with 30 s clock skew; rejects a wrong signature, changed payload, `alg: none`, expiry, wrong issuer, malformed tokens and missing or unknown claims, all with one message. Start-up fails if `JWT_SECRET` is missing or under 32 bytes. Uses only `spring-security-oauth2-jose`, so no login wall yet. `JWT_SECRET` added to `.env.example` and Compose: **add it to your own `.env`**. |
+| 2026-12-23 | Register customer (#33): `POST /api/v1/auth/register` returns `201` with the user summary (never the hash). Email trimmed and lower-cased, phone stored as `+94…` (`PhoneNumbers`), password stored as a BCrypt hash (cost 10, `spring-security-crypto` only). Duplicate email or phone gives `409 EMAIL_TAKEN` / `PHONE_TAKEN`, also when two sign-ups race (the unique-constraint error is mapped by name). Input rules give `400 VALIDATION_FAILED` with one entry per field; `@MaxUtf8Bytes(72)` stops passwords BCrypt cannot take. Started the shared error handler in `common` (`ApiError`, `ApiException`, `GlobalExceptionHandler`) for #39 to complete. 45 new tests (unit, MockMvc, Testcontainers). |
