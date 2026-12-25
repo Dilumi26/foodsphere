@@ -3,6 +3,7 @@ package com.foodsphere.user.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.foodsphere.user.common.ClockConfig;
 import java.time.Clock;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class JwtPropertiesTest {
 
     /** Starts only the JWT beans, as the real application would, without a database. */
     private final ApplicationContextRunner context = new ApplicationContextRunner()
-            .withUserConfiguration(JwtConfig.class, JwtService.class);
+            .withUserConfiguration(JwtConfig.class, ClockConfig.class, JwtService.class);
 
     @ParameterizedTest
     @NullAndEmptySource
