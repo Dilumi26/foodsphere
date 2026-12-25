@@ -3,7 +3,7 @@
 > A living document: what has been built, why, and what comes next.
 > Update the task, the status table and the [Update log](#update-log) in the same pull request as the work.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-25
 
 ---
 
@@ -227,7 +227,7 @@ user-service owner: 👤 Dilumi.
 - [ ] Password reset by email link (FR-USR-11) — 👤 Dilumi
 - [ ] Restaurant-owner and driver applications; admin approves or rejects with a reason (FR-USR-02, 03, FR-ADM-01) — 👤 Ridmal
 - [ ] Role-based access (FR-USR-08); profile and addresses (FR-USR-09, 10) — 👤 Dilumi
-- [ ] Global error handler with the API-03 error format — 👤 Dilumi (started in #33: `ApiError`, `ApiException`, `VALIDATION_FAILED`; add the other codes)
+- [x] Global error handler with the API-03 error format — 👤 Dilumi (started by Ridmal in #33; Spring Security's 401/403 follow in #38)
 - [ ] Admin suspends and reactivates accounts (FR-USR-13); account deletion (NFR-PRV-03) — 👤 Dilumi
 - [ ] JWT validation at the gateway; rate-limited sign-in (NFR-SEC-04) — 👥 Both
 - [ ] JaCoCo coverage report and 70% check on business logic in CI (NFR-MNT-02) — 👤 Ridmal
@@ -394,3 +394,4 @@ Add a row whenever one of us learns something worth remembering (concepts alread
 | 2026-12-23 | JWT service in user-service (#32): `JwtService` creates HS256 access tokens with exactly the agreed claims (`iss`, `sub`, `role`, `status`, `iat`, `exp`, `jti`), 15 minutes, and checks them with 30 s clock skew; rejects a wrong signature, changed payload, `alg: none`, expiry, wrong issuer, malformed tokens and missing or unknown claims, all with one message. Start-up fails if `JWT_SECRET` is missing or under 32 bytes. Uses only `spring-security-oauth2-jose`, so no login wall yet. `JWT_SECRET` added to `.env.example` and Compose: **add it to your own `.env`**. |
 | 2026-12-23 | Register customer (#33): `POST /api/v1/auth/register` returns `201` with the user summary (never the hash). Email trimmed and lower-cased, phone stored as `+94…` (`PhoneNumbers`), password stored as a BCrypt hash (cost 10, `spring-security-crypto` only). Duplicate email or phone gives `409 EMAIL_TAKEN` / `PHONE_TAKEN`, also when two sign-ups race (the unique-constraint error is mapped by name). Input rules give `400 VALIDATION_FAILED` with one entry per field; `@MaxUtf8Bytes(72)` stops passwords BCrypt cannot take. Started the shared error handler in `common` (`ApiError`, `ApiException`, `GlobalExceptionHandler`) for #39 to complete. 45 new tests (unit, MockMvc, Testcontainers). |
 | 2026-12-24 | Login (#34): `POST /api/v1/auth/login` returns `200` with the agreed token response (15-minute access token, refresh token, `user` part) and `Cache-Control: no-store`. Wrong email, wrong password and deleted accounts all give the same `401 INVALID_CREDENTIALS`, and every attempt runs exactly one BCrypt check (a dummy hash when there is no account), so timing reveals nothing (measured through the gateway: about 0.33 s for both). `SUSPENDED` gives `403 ACCOUNT_SUSPENDED`, only after the password matched; `PENDING_APPROVAL` and `REJECTED` sign in with their status in the token. Added `RefreshTokenService` in `token`: 48 random bytes (64 characters), only the SHA-256 hash stored, a new family per sign-in, 7 days (`foodsphere.refresh-token.ttl`); #35 adds rotation and sign-out. 34 new tests. |
+| 2026-12-25 | Error handler completed (#39): every error from user-service now has the agreed shape (`status`, `error`, `message`, `path`, `timestamp`, `details`). New exceptions in `common` (`NotFoundException`, `ConflictException`, `ForbiddenException` → `ACCESS_DENIED`, `AccountPendingException`, `UnauthenticatedException`) and in `token` (`InvalidRefreshTokenException`, `InvalidResetTokenException` → `INVALID_TOKEN`). A wrong type in the URL → `400 VALIDATION_FAILED` naming the field; optimistic-locking clash → `409 CONFLICT`; Spring's own web errors keep their status (unknown URL → `404 NOT_FOUND`, `405 METHOD_NOT_ALLOWED`, `415 UNSUPPORTED_MEDIA_TYPE`); anything else → `500 INTERNAL_ERROR`, logged, with nothing from the exception in the response. The `Clock` bean moved from `jwt` to `common/ClockConfig`. Not here: Spring Security's 401/403 (with #38), `429 RATE_LIMITED` (gateway, #41), `LICENCE_PLATE_TAKEN` (with #37). |

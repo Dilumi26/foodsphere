@@ -266,6 +266,7 @@ Every service returns errors in this shape:
 | 409 | `CONFLICT` | Optimistic-locking clash, or an application already reviewed |
 | 429 | `RATE_LIMITED` | Too many sign-in or registration attempts (NFR-SEC-04, at the gateway) |
 | 500 | `INTERNAL_ERROR` | Anything unexpected. No stack trace in the response |
+| 405, 415, … | the status name, e.g. `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE` | Other errors Spring itself raises keep their HTTP status; the code is the status name. *(Added in #39.)* |
 
 The error handler (Dilumi) lives in user-service first. Once a second service needs it (Phase 3), it moves to a shared module (Q4).
 
