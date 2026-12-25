@@ -2,7 +2,9 @@ package com.foodsphere.user.auth;
 
 import com.foodsphere.user.account.UserSummary;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final RegistrationService registrationService;
+    private final LoginService loginService;
 
-    public AuthController(RegistrationService registrationService) {
+    public AuthController(RegistrationService registrationService, LoginService loginService) {
         this.registrationService = registrationService;
+        this.loginService = loginService;
     }
 
     /** {@code 201} with the new customer's summary; {@code 400} or {@code 409} otherwise. */
@@ -29,5 +33,19 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserSummary register(@Valid @RequestBody RegisterRequest request) {
         return registrationService.registerCustomer(request);
+    }
+
+    /**
+     * {@code 200} with an access token and a refresh token; {@code 401 INVALID_CREDENTIALS} or
+     * {@code 403 ACCOUNT_SUSPENDED} otherwise.
+     *
+     * <p>{@code Cache-Control: no-store} keeps browsers and proxies from saving the tokens
+     * (OAuth 2.0, RFC 6749 §5.1).
+     */
+    @PostMapping("/login")
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(loginService.login(request));
     }
 }

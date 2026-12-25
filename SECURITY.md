@@ -69,9 +69,11 @@ Test only against your own local copy (`docker compose up`). Do not test against
 - **user-service refuses to start** without a `JWT_SECRET` of at least 32 bytes ([#32](https://github.com/Dilumi26/foodsphere/issues/32)).
 - **Passwords** are stored only as BCrypt hashes, never as plain text, and never appear in API responses (FR-USR-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
 - **Input** to the API is checked against fixed rules before it is used (NFR-SEC-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
+- **Sign-in** gives the same answer, in the same time, for an unknown email and a wrong password, so it does not reveal which emails have accounts ([#34](https://github.com/Dilumi26/foodsphere/issues/34)).
+- **Access tokens** expire after 15 minutes; **refresh tokens** are stored only as SHA-256 hashes (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#34](https://github.com/Dilumi26/foodsphere/issues/34)).
 
 **Planned (Phase 2, in progress)**
-- Access tokens will live 15 minutes, and refresh tokens will be stored hashed and be revocable (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#35](https://github.com/Dilumi26/foodsphere/issues/35)).
+- Refresh tokens will be replaced on every use, and signing out will revoke them; a reused old token will end that whole sign-in (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#35](https://github.com/Dilumi26/foodsphere/issues/35)).
 - Production secrets will move to a secret store with the Kubernetes deployment (Phase 8).
 
 We move each item up to "In place now" in the pull request that builds it.

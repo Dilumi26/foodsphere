@@ -57,6 +57,9 @@ class AuthControllerTest {
     @MockitoBean
     private RegistrationService registrationService;
 
+    @MockitoBean   // AuthController needs it; login is tested in LoginControllerTest
+    private LoginService loginService;
+
     private ResultActions register(String json) throws Exception {
         return mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(json));
     }
