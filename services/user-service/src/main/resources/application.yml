@@ -22,6 +22,8 @@ foodsphere:
     issuer: foodsphere-user-service
     access-token-ttl: 15m   # NFR-SEC-02
     clock-skew: 30s         # tolerated clock difference between containers
+  refresh-token:
+    ttl: 7d                 # agreement Q6; only the SHA-256 hash is stored
 
 server:
   port: ${SERVER_PORT:8081}
