@@ -141,7 +141,7 @@ services:
   #   CONTROLLER      kafka:9093      KRaft internal traffic
   kafka:
     <<: *defaults
-    image: apache/kafka:4.3.1
+    image: apache/kafka:4.4.0
     environment:
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
       KAFKA_NODE_ID: 1
