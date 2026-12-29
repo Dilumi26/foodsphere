@@ -66,6 +66,21 @@ public class Application {
         this.status = ApplicationStatus.PENDING;
     }
 
+    /** Marks it approved. The caller checks first that it is still PENDING. */
+    public void approve(UUID adminId, Instant when) {
+        this.status = ApplicationStatus.APPROVED;
+        this.reviewedBy = adminId;
+        this.reviewedAt = when;
+    }
+
+    /** Marks it rejected, with the reason. The caller checks first that it is still PENDING. */
+    public void reject(UUID adminId, String reason, Instant when) {
+        this.status = ApplicationStatus.REJECTED;
+        this.reason = reason;
+        this.reviewedBy = adminId;
+        this.reviewedAt = when;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -1,10 +1,9 @@
 package com.foodsphere.user.auth;
 
 import com.foodsphere.user.account.PhoneNumbers;
-import com.foodsphere.user.common.MaxUtf8Bytes;
+import com.foodsphere.user.common.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -30,11 +29,7 @@ public record RegisterRequest(
         @Pattern(regexp = PhoneNumbers.SRI_LANKAN_MOBILE, message = "must be a Sri Lankan mobile number")
         String phone,
 
-        @NotNull(message = "is required")
-        @Size(min = 8, max = 72, message = "must be 8 to 72 characters")
-        @MaxUtf8Bytes(value = 72, message = "is too long: use fewer non-English characters")
-        @Pattern(regexp = "(?s)(?=.*\\p{L})(?=.*\\d).*",
-                message = "must contain at least one letter and one digit")
+        @ValidPassword
         String password) {
 
     public RegisterRequest {
