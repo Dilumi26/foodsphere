@@ -110,6 +110,14 @@ exception/    exceptions and the global exception handler
 - Tests run with the `test` profile and never need the Docker Compose stack.
 - Reference the requirement a test verifies: `// verifies BR-06`.
 
+**Coverage** (JaCoCo, NFR-MNT-02): `./mvnw verify` fails when the tests run less than 70% of the lines of a service, or of any single `*Service` class. Start-up, configuration and DTO classes are not counted.
+
+- **Open the report:** run `./mvnw -pl services/user-service clean verify` (`clean` matters: JaCoCo adds to the data of earlier runs), then open `services/user-service/target/site/jacoco/index.html` in a browser. Red lines were never run by a test, yellow ones only partly.
+- **In CI:** open the run's Summary page and download `coverage-report`.
+- **The check failed** ("Coverage checks have not been met")? Look for the red lines in the report and test them. Don't lower the limit or exclude a class that has logic.
+- **Running a few tests only:** use `test`, not `verify` (`./mvnw -pl services/user-service test -Dtest=LoginServiceTest`), or the check fails because the other tests did not run.
+- **A service gets its first real logic:** add the `jacoco-maven-plugin` lines from `services/user-service/pom.xml` to its `pom.xml`.
+
 ## 8. Documentation
 
 - Update docs in the **same PR** as the change.

@@ -47,8 +47,20 @@ jobs:
         run: chmod +x mvnw
 
       # -B: batch mode (no colours or prompts)  -ntp: no download-progress lines in the log
+      # Also fails when a service's test coverage is below 70% (JaCoCo, root pom.xml).
       - name: Build and run all tests
         run: ./mvnw -B -ntp verify
+
+      # Also when the build failed: the report shows which lines no test runs.
+      # Download it from the run's Summary page and open index.html.
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: "**/target/site/jacoco/"
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Only when something failed: the full test reports, downloadable from the run's Summary page.
       - name: Upload test reports
