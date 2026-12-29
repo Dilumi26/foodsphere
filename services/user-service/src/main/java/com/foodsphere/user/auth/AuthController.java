@@ -36,6 +36,23 @@ public class AuthController {
     }
 
     /**
+     * {@code 201} with a {@code PENDING_APPROVAL} account: the owner can sign in, but an admin has
+     * to approve the application first.
+     */
+    @PostMapping("/register/restaurant-owner")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserSummary registerRestaurantOwner(@Valid @RequestBody RegisterOwnerRequest request) {
+        return registrationService.registerRestaurantOwner(request);
+    }
+
+    /** The same for a driver; the summary also has the {@code driverProfile}. */
+    @PostMapping("/register/driver")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserSummary registerDriver(@Valid @RequestBody RegisterDriverRequest request) {
+        return registrationService.registerDriver(request);
+    }
+
+    /**
      * {@code 200} with an access token and a refresh token; {@code 401 INVALID_CREDENTIALS} or
      * {@code 403 ACCOUNT_SUSPENDED} otherwise.
      *

@@ -74,6 +74,11 @@ public class User {
         this.status = status;
     }
 
+    /** Moves the account to another status (agreement §2). The caller checks the move is allowed. */
+    public void changeStatus(AccountStatus newStatus) {
+        this.status = newStatus;
+    }
+
     public UUID getId() {
         return id;
     }

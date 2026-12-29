@@ -83,7 +83,7 @@ class AuthControllerTest {
         var id = UUID.fromString("3f6c0b9e-2d1a-4c55-9a51-6b1c2f7e8a10");
         when(registrationService.registerCustomer(any())).thenReturn(new UserSummary(id,
                 "Nimal Perera", "nimal@example.com", "+94771234567", Role.CUSTOMER,
-                AccountStatus.ACTIVE, NOW));
+                AccountStatus.ACTIVE, NOW, null));
 
         register(validBody())
                 .andExpect(status().isCreated())

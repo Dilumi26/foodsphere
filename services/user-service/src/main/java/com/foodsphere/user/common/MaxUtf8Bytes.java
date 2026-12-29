@@ -1,5 +1,6 @@
 package com.foodsphere.user.common;
 
+import static java.lang.annotation.ElementType.ANNOTATION_TYPE;
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
@@ -21,7 +22,7 @@ import java.nio.charset.StandardCharsets;
  * 3 bytes, so 72 characters can be 216 bytes. Null passes; pair with {@code @NotNull}.
  */
 @Documented
-@Target({FIELD, PARAMETER})
+@Target({FIELD, PARAMETER, ANNOTATION_TYPE})   // ANNOTATION_TYPE: used inside @ValidPassword
 @Retention(RUNTIME)
 @Constraint(validatedBy = MaxUtf8Bytes.Validator.class)
 public @interface MaxUtf8Bytes {

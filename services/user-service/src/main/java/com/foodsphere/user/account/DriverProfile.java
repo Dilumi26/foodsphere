@@ -25,10 +25,12 @@ public class DriverProfile {
     @Column(name = "vehicle_type", nullable = false, length = 20)
     private VehicleType vehicleType;
 
-    @Column(name = "licence_plate", nullable = false, unique = true, length = 15)
+    /** Empty only for a bicycle (V2 check constraint). */
+    @Column(name = "licence_plate", unique = true, length = 15)
     private String licencePlate;
 
-    @Column(name = "licence_number", nullable = false, unique = true, length = 20)
+    /** Empty only for a bicycle (V2 check constraint). */
+    @Column(name = "licence_number", unique = true, length = 20)
     private String licenceNumber;
 
     @CreationTimestamp

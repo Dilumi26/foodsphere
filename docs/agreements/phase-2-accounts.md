@@ -84,9 +84,11 @@ Maximum 10 addresses per user. The database allows only one default address per 
 |---|---|---|
 | `user_id` | `uuid` PK, FK → `users` | one profile per driver |
 | `vehicle_type` | `varchar(20)` | `MOTORBIKE`, `THREE_WHEELER`, `BICYCLE`, `CAR` |
-| `licence_plate` | `varchar(15)` | unique, upper-case, e.g. `WP CAB-1234` |
-| `licence_number` | `varchar(20)` | unique |
+| `licence_plate` | `varchar(15)` | unique, upper-case, e.g. `WP CAB-1234`; not null unless `BICYCLE` (check constraint) |
+| `licence_number` | `varchar(20)` | unique, upper-case; not null unless `BICYCLE` (check constraint) |
 | `created_at`, `updated_at` | `timestamptz` | |
+
+*(Changed in #37, migration `V2`: a bicycle has no plate and needs no licence, so both may be empty for bicycles only.)*
 
 ### `applications` (FR-USR-02, 03, FR-ADM-01)
 
@@ -197,6 +199,9 @@ Lists are paginated with Spring's `page`, `size`, `sort`.
 | `phone` | Sri Lankan mobile: `07XXXXXXXX` or `+947XXXXXXXX` |
 | `password` | 8–72 characters (BCrypt ignores anything past 72 bytes), at least one letter and one digit |
 | `reason` | 5–500 characters |
+| `restaurantName` | 2–120 characters *(added in #37)* |
+| `licencePlate` | Sri Lankan plate, any spacing or case (`wp cab 1234`), stored as `WP CAB-1234`; optional for `BICYCLE` *(added in #37)* |
+| `licenceNumber` | 5–20 letters and digits, stored upper-case; optional for `BICYCLE` *(added in #37)* |
 
 ## 5. Access token (JWT)
 
@@ -262,7 +267,7 @@ Every service returns errors in this shape:
 | 403 | `ACCOUNT_PENDING` | Pending account calls something it cannot use yet |
 | 403 | `ACCOUNT_SUSPENDED` | Suspended account signs in or refreshes |
 | 404 | `NOT_FOUND` | Resource does not exist, or belongs to someone else (do not reveal which) |
-| 409 | `EMAIL_TAKEN`, `PHONE_TAKEN`, `LICENCE_PLATE_TAKEN` | Duplicate on registration or update (FR-USR-04) |
+| 409 | `EMAIL_TAKEN`, `PHONE_TAKEN`, `LICENCE_PLATE_TAKEN`, `LICENCE_NUMBER_TAKEN` | Duplicate on registration or update (FR-USR-04). *(`LICENCE_NUMBER_TAKEN` added in #37.)* |
 | 409 | `CONFLICT` | Optimistic-locking clash, or an application already reviewed |
 | 429 | `RATE_LIMITED` | Too many sign-in or registration attempts (NFR-SEC-04, at the gateway) |
 | 500 | `INTERNAL_ERROR` | Anything unexpected. No stack trace in the response |

@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.foodsphere.user.account.AccountStatus;
+import com.foodsphere.user.account.ApplicationRepository;
+import com.foodsphere.user.account.DriverProfileRepository;
 import com.foodsphere.user.account.Role;
 import com.foodsphere.user.account.User;
 import com.foodsphere.user.account.UserRepository;
@@ -33,6 +35,12 @@ class RegistrationServiceTest {
     @Mock
     private UserRepository users;
 
+    @Mock   // owners and drivers are tested in PartnerRegistrationTest
+    private ApplicationRepository applications;
+
+    @Mock
+    private DriverProfileRepository driverProfiles;
+
     // A real BCrypt encoder, at the lowest cost so the tests stay fast
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 
@@ -40,7 +48,7 @@ class RegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RegistrationService(users, passwordEncoder);
+        service = new RegistrationService(users, applications, driverProfiles, passwordEncoder);
     }
 
     private static RegisterRequest request(String email, String phone) {
