@@ -21,7 +21,7 @@
 
 ## 2. Roles and account status
 
-**Roles** (FR-USR-08): `CUSTOMER`, `RESTAURANT_OWNER`, `DRIVER`, `ADMIN`. **One role per account** (see question Q1). Admins are created by a seed migration or script, never through registration.
+**Roles** (FR-USR-08): `CUSTOMER`, `RESTAURANT_OWNER`, `DRIVER`, `ADMIN`. **One role per account** (see question Q1). Admins are never created through registration: user-service creates the first admin at start-up from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_PHONE` in `.env`, only if no admin exists, so no password hash is ever written into Git. *(Changed in #45, settles point 2 on #28.)*
 
 **Account status:**
 

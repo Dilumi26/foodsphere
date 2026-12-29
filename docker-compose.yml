@@ -246,6 +246,10 @@ services:
       DB_USERNAME: user_service
       DB_PASSWORD: ${USERS_DB_PASSWORD:?set USERS_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      # Optional: the first admin, created at start-up if none exists (#45)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
     # Replaces depends_on from x-spring-service, so discovery-service is listed again.
     depends_on:
       discovery-service:
