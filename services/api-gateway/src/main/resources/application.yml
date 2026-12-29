@@ -58,6 +58,14 @@ spring:
               predicates:
                 - Path=/api/v1/ai/**
 
+foodsphere:
+  jwt:
+    # The key user-service signs access tokens with. No default on purpose: without JWT_SECRET
+    # (at least 32 bytes) the gateway refuses to start (ADR 0013, NFR-SEC-06).
+    secret: ${JWT_SECRET:}
+    issuer: foodsphere-user-service
+    clock-skew: 30s         # tolerated clock difference between containers
+
 server:
   port: ${SERVER_PORT:8080}
 

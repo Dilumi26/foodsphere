@@ -66,7 +66,7 @@ Then check that it works:
 | What | Where |
 |---|---|
 | Eureka dashboard (ten services listed as UP) | http://localhost:8761 |
-| API through the gateway | http://localhost:8080, e.g. `curl http://localhost:8080/api/v1/users/me` (a 404 from user-service means the route works) |
+| API through the gateway | http://localhost:8080, e.g. `curl http://localhost:8080/api/v1/users/me` (`401 UNAUTHENTICATED` means the gateway works: everything except `/api/v1/auth/**` and the health check needs an access token) |
 | Zipkin (tracing) | http://localhost:9411 |
 | Mailpit (test email inbox) | http://localhost:8025 |
 
