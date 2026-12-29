@@ -24,6 +24,11 @@ foodsphere:
     clock-skew: 30s         # tolerated clock difference between containers
   refresh-token:
     ttl: 7d                 # agreement Q6; only the SHA-256 hash is stored
+  # The first admin, created at start-up if no admin exists (#45). All empty = no admin created.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    phone: ${ADMIN_PHONE:}
 
 server:
   port: ${SERVER_PORT:8081}
