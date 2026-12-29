@@ -73,6 +73,10 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <jacoco.version>0.8.16</jacoco.version>
+
+        <!-- Lowest accepted line coverage, 0.70 = 70% (NFR-MNT-02) -->
+        <coverage.minimum>0.70</coverage.minimum>
     </properties>
 
     <dependencyManagement>
@@ -89,6 +93,91 @@
     </dependencyManagement>
 
     <build>
+        <!-- Settings only: a service uses them once its own pom.xml declares the plugin. -->
+        <pluginManagement>
+            <plugins>
+                <!--
+                  Test coverage (issue #42). In `verify`: record which lines the tests run, write the
+                  HTML report to target/site/jacoco, then fail the build below coverage.minimum.
+                  Skeleton services do not declare the plugin; add it with their first real logic.
+                -->
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                    <configuration>
+                        <!-- Not business logic: start-up, configuration and DTOs.
+                             *ServiceApplication, not *Application: that would also hide the
+                             Application entity in user-service. -->
+                        <excludes>
+                            <exclude>**/*ServiceApplication.class</exclude>
+                            <exclude>**/*Config.class</exclude>
+                            <exclude>**/*Properties.class</exclude>
+                            <exclude>**/*Request.class</exclude>
+                            <exclude>**/*Response.class</exclude>
+                            <exclude>**/*Response$*.class</exclude>
+                            <exclude>**/*Summary.class</exclude>
+                            <exclude>**/*Details.class</exclude>
+                            <exclude>**/ApiError.class</exclude>
+                            <exclude>**/ApiError$*.class</exclude>
+                        </excludes>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>coverage-record</id>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                        </execution>
+                        <!-- Before the check, so the report exists even when the check fails -->
+                        <execution>
+                            <id>coverage-report</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>report</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>coverage-check</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <!-- The service as a whole -->
+                                    <rule>
+                                        <element>BUNDLE</element>
+                                        <limits>
+                                            <limit>
+                                                <counter>LINE</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>${coverage.minimum}</minimum>
+                                            </limit>
+                                        </limits>
+                                    </rule>
+                                    <!-- Every *Service class on its own, so an untested one cannot
+                                         hide behind the others -->
+                                    <rule>
+                                        <element>CLASS</element>
+                                        <includes>
+                                            <include>com.foodsphere.*Service</include>
+                                        </includes>
+                                        <limits>
+                                            <limit>
+                                                <counter>LINE</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>${coverage.minimum}</minimum>
+                                            </limit>
+                                        </limits>
+                                    </rule>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <!--
               Fail fast with a clear message if someone builds with an older JDK or Maven

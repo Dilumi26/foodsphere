@@ -12,4 +12,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);
+
+    /** Is there any account with this role? Used at start-up to create the first admin (#45). */
+    boolean existsByRole(Role role);
 }
