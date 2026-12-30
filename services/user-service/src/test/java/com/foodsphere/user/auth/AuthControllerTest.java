@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * format. Only the web layer starts; the service is a Mockito mock.
  */
 @WebMvcTest(AuthController.class)
+@AutoConfigureMockMvc(addFilters = false)   // security has its own tests (SecurityTest)
 @Import(AuthControllerTest.FixedClock.class)
 class AuthControllerTest {
 
