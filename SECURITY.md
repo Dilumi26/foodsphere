@@ -66,13 +66,15 @@ Test only against your own local copy (`docker compose up`). Do not test against
 - **Secrets** come only from environment variables, never from source code (SRS NFR-SEC-06). Locally they live in `.env`, which is in `.gitignore`; `.env.example` holds placeholders only.
 - **Dependencies** are checked weekly by [Dependabot](.github/dependabot.yml) for Maven, Python, Docker images and GitHub Actions; security updates arrive as pull requests straight away.
 - **Code changes** go through pull requests with a green CI build and a review by the other maintainer; nobody pushes straight to `main`.
-- **user-service refuses to start** without a `JWT_SECRET` of at least 32 bytes ([#32](https://github.com/Dilumi26/foodsphere/issues/32)).
+- **user-service and the gateway refuse to start** without a `JWT_SECRET` of at least 32 bytes ([#32](https://github.com/Dilumi26/foodsphere/issues/32)).
 - **Passwords** are stored only as BCrypt hashes, never as plain text, and never appear in API responses (FR-USR-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
 - **Input** to the API is checked against fixed rules before it is used (NFR-SEC-05, [#33](https://github.com/Dilumi26/foodsphere/issues/33)).
 - **Sign-in** gives the same answer, in the same time, for an unknown email and a wrong password, so it does not reveal which emails have accounts ([#34](https://github.com/Dilumi26/foodsphere/issues/34)).
 - **Access tokens** expire after 15 minutes; **refresh tokens** are stored only as SHA-256 hashes (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#34](https://github.com/Dilumi26/foodsphere/issues/34)).
+- **The gateway** lets a request through to a service only with a valid access token; only `/api/v1/auth/**` (except sign-out) and the health check are open, and a new route is protected by default ([#41](https://github.com/Dilumi26/foodsphere/issues/41)).
 
 **Planned (Phase 2, in progress)**
+- Sign-in and registration will be limited to 5 attempts per minute per IP address and per email (NFR-SEC-04, [#41](https://github.com/Dilumi26/foodsphere/issues/41)).
 - Refresh tokens will be replaced on every use, and signing out will revoke them; a reused old token will end that whole sign-in (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#35](https://github.com/Dilumi26/foodsphere/issues/35)).
 - Production secrets will move to a secret store with the Kubernetes deployment (Phase 8).
 

@@ -111,6 +111,7 @@
                              Application entity in user-service. -->
                         <excludes>
                             <exclude>**/*ServiceApplication.class</exclude>
+                            <exclude>**/ApiGatewayApplication.class</exclude>
                             <exclude>**/*Config.class</exclude>
                             <exclude>**/*Properties.class</exclude>
                             <exclude>**/*Request.class</exclude>
