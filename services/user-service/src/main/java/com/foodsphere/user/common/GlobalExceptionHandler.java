@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -27,8 +30,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  * completed in issue #39 (Dilumi). Spring checks the most specific handler first, so the
  * catch-all {@link #handleEverythingElse} only sees what no other method handles.
  *
- * <p>Spring Security's 401 and 403 come with role-based access (issue #38), which sends them in
- * this same format.
+ * <p>Spring Security's 401 and 403 have the same format: refused by the security rules, they are
+ * written by {@link JsonSecurityErrorHandler}; refused inside a controller, for example by
+ * {@code @PreAuthorize}, they arrive here (issue #38).
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -94,6 +98,22 @@ public class GlobalExceptionHandler {
                                                     HttpServletRequest request) {
         return respond(HttpStatus.CONFLICT, ConflictException.CODE,
                 "Someone else changed this at the same time. Reload and try again.", request, List.of());
+    }
+
+    /**
+     * {@code @PreAuthorize} refused a signed-in user inside a controller. Without this method the
+     * catch-all below would turn it into a 500 (noted by Ridmal on #58).
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return handleApiException(
+                SecurityErrors.deniedFor(SecurityContextHolder.getContext().getAuthentication()), request);
+    }
+
+    /** Spring Security found no valid sign-in inside a controller: {@code 401 UNAUTHENTICATED}. */
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ApiError> handleUnauthenticated(AuthenticationException ex, HttpServletRequest request) {
+        return handleApiException(new UnauthenticatedException(), request);
     }
 
     /**

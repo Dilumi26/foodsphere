@@ -72,6 +72,7 @@ Test only against your own local copy (`docker compose up`). Do not test against
 - **Sign-in** gives the same answer, in the same time, for an unknown email and a wrong password, so it does not reveal which emails have accounts ([#34](https://github.com/Dilumi26/foodsphere/issues/34)).
 - **Access tokens** expire after 15 minutes; **refresh tokens** are stored only as SHA-256 hashes (NFR-SEC-02, [ADR 0013](docs/adr/0013-jwt-and-refresh-tokens.md), [#34](https://github.com/Dilumi26/foodsphere/issues/34)).
 - **The gateway** lets a request through to a service only with a valid access token; only `/api/v1/auth/**` (except sign-out) and the health check are open, and a new route is protected by default ([#41](https://github.com/Dilumi26/foodsphere/issues/41)).
+- **user-service checks the token again** on every request, so going around the gateway does not help. It takes the caller only from the verified token, checks the role on each endpoint, and lets accounts that are waiting for approval, rejected or suspended do nothing beyond seeing their own profile and signing out (FR-USR-08, NFR-SEC-03, [#38](https://github.com/Dilumi26/foodsphere/issues/38)).
 
 **Planned (Phase 2, in progress)**
 - Sign-in and registration will be limited to 5 attempts per minute per IP address and per email (NFR-SEC-04, [#41](https://github.com/Dilumi26/foodsphere/issues/41)).

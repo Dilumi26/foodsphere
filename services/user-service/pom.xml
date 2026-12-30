@@ -51,17 +51,17 @@
             <scope>runtime</scope>
         </dependency>
         <!-- Access tokens (ADR 0013): Spring Security's JWT support, built on the Nimbus JOSE + JWT
-             library. Only the JWT part: the full security starter (login wall on every endpoint)
-             comes with role-based access. Version from the Spring Boot BOM. -->
+             library. Version from the Spring Boot BOM. -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-jose</artifactId>
         </dependency>
-        <!-- BCrypt password hashing (FR-USR-05). Only the crypto part of Spring Security,
-             for the same reason as above. -->
+        <!-- Spring Security (#38): every request outside the public list needs a valid access token,
+             and endpoints check the caller's role. Tokens are checked by JwtService above.
+             Also brings spring-security-crypto, for BCrypt password hashing (FR-USR-05). -->
         <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <!-- Checks request bodies against annotations such as @NotBlank and @Email
              (input rules, NFR-SEC-05). -->
@@ -79,6 +79,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Runs MockMvc requests through the security filters, as a real request would go. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Tests start a real PostgreSQL in Docker (Testcontainers). -->
