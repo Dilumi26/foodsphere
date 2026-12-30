@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
  * two admins review the same application at the same moment, the {@code version} column of
  * {@code users} stops the second one, which becomes {@code 409 CONFLICT}.
  *
- * <p>This class does not check who is calling: the endpoints that use it must allow only
- * {@code ADMIN} (#38).
+ * <p>This class does not check who is calling: {@link ApplicationController} allows only
+ * {@code ADMIN}.
  */
 @Service
 public class ApplicationReviewService {

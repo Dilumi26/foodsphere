@@ -13,6 +13,10 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100   # ?size=5000 gives 100, so nobody can ask for the whole table at once
 
 foodsphere:
   jwt:

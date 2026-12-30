@@ -4,8 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body of {@code POST /api/v1/users/applications/{id}/reject} (agreement §4). The endpoint comes
- * with the role checks of #38 and must take it with {@code @Valid}.
+ * Body of {@code POST /api/v1/users/applications/{id}/reject} (agreement §4).
  */
 public record RejectRequest(
 

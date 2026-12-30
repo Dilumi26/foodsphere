@@ -3,6 +3,7 @@ package com.foodsphere.user.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +15,7 @@ import com.foodsphere.user.account.ApplicationRepository;
 import com.foodsphere.user.account.ApplicationStatus;
 import com.foodsphere.user.account.DriverProfile;
 import com.foodsphere.user.account.DriverProfileRepository;
+import com.foodsphere.user.account.Role;
 import com.foodsphere.user.account.UserRepository;
 import com.foodsphere.user.account.VehicleType;
 import com.foodsphere.user.jwt.JwtService;
@@ -28,6 +30,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -192,5 +195,44 @@ class ApplicationIntegrationTest {
                 new DriverProfile(userId, VehicleType.CAR, null, null)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("driver_profiles_licence_required");
+    }
+
+    @Test
+    void adminListsFiltersAndReviewsOverHttp() throws Exception {
+        registerDriver("sunil", "0777654321", car("WP CAB-1234", "B1234567")).andExpect(status().isCreated());
+        send("/register/restaurant-owner", """
+                {"fullName": "Kamala Silva", "email": "kamala@example.com", "phone": "0771234567",
+                 "password": "kandy2026", "restaurantName": "Kandy Kitchen"}""")
+                .andExpect(status().isCreated());
+        String admin = "Bearer "
+                + jwtService.createAccessToken(ADMIN_ID, Role.ADMIN, AccountStatus.ACTIVE).value();
+        String path = "/api/v1/users/applications";
+
+        // Oldest first, one per page
+        mvc.perform(get(path + "?size=1").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].applicant.email").value("sunil@example.com"))
+                .andExpect(jsonPath("$.page.totalElements").value(2));
+        String drivers = mvc.perform(get(path + "?status=PENDING&type=DRIVER").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].applicant.driverProfile.licencePlate").value("WP CAB-1234"))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(drivers, "$.content[0].id");
+
+        mvc.perform(post(path + "/" + id + "/approve").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.reviewedBy").value(ADMIN_ID.toString()))
+                .andExpect(jsonPath("$.applicant.status").value("ACTIVE"));
+        mvc.perform(post(path + "/" + id + "/approve").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("CONFLICT"));
+
+        mvc.perform(get(path + "?status=PENDING").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].restaurantName").value("Kandy Kitchen"));
+        assertThat(statusInNewToken("sunil")).isEqualTo(AccountStatus.ACTIVE);
     }
 }
