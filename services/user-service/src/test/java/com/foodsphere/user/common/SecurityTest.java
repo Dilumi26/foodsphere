@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
@@ -70,6 +71,7 @@ class SecurityTest {
     }
 
     /** Stands in for real endpoints, one per kind of rule. Test-only: never part of the service. */
+    @TestComponent   // keeps it out of the full-application tests, where it would clash with the real endpoints
     @RestController
     static class ProbeController {
 

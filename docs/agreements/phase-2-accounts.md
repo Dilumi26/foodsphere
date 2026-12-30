@@ -188,7 +188,9 @@ Kept under `/api/v1/users/...` so no new gateway route is needed.
 | `POST /api/v1/users/applications/{id}/reject` (`{reason}`) → `200` | Ridmal |
 | `POST /api/v1/users/{id}/suspend` (`{reason}`) · `POST /api/v1/users/{id}/reactivate` | Dilumi |
 
-Lists are paginated with Spring's `page`, `size`, `sort`.
+Lists are paginated with Spring's `page`, `size`, `sort`. The answer is `{"content": [...], "page": {"size", "number", "totalElements", "totalPages"}}`; `size` is at most 100. *(Shape and limit added in #37.)*
+
+**Application** (each item of the list, and the answer to approve and reject): `{id, type, status, restaurantName, reason, submittedAt, reviewedBy, reviewedAt, applicant}`, where `applicant` is the user summary above. `status` and `type` filters are optional; `sort` accepts `submittedAt` (default, oldest first) and `reviewedAt`. *(Added in #37.)*
 
 ### Input rules (NFR-SEC-05)
 
